@@ -1,0 +1,85 @@
+# Hardware log, v0.2.0
+
+**Camera:** one Olympus OM-D E-M10 Mark II (`E120`), run by the user, 2026-12-22.
+**Status:** partly checked. Gates A, B and C of the [checklist](../hardware_release_checklist.md) are not complete.
+
+## Release files (`dist/v0.2.0/`)
+
+| File | SHA-256 |
+| --- | --- |
+| `DCOLYMP/E1209999.BIN` | `09252d43174c1f9fa41ec783b2b358c43b193d2624cc356653eafe77361d7d52` |
+| `restore/DCOLYMP/E1209999.BIN` (stock) | `ff9d302318ecf6e06c0b31c181fc6a185e93623e819749db31cec7977fa92052` |
+| `EM10MOD/LOOKS.BIN` | `4f467e041699aef4467c88ad9684cbf8163ec4aaf15cf3cc01de4af5f6e38c0e` |
+| `port/releases/v0.2.0/edits.json` (493 edits, 89326 bytes) | `c326d1e804979f1107fdc9c9089179565c4d96bc8315ea88a8144cdda9ef5515` |
+
+Rebuilding from `edits.json` gives the same `E1209999.BIN`, byte for byte.
+
+## Builds that ran on the camera
+
+| Build | SHA-256 | Against the release |
+| --- | --- | --- |
+| A | `bda2c489ff997a97631a45a083c1501a307bef4aae9e7a654a6e1ae9cd47b688` | same, except `feature_exif_name` and the version text |
+| B | `6220950fa1bd106181bcddd91a12a259491fb05cefe44a24b96abfe57c3c854a` | version digit, and the storage-test marker check removed from `feature_lens_info` |
+
+The release file itself has only been started in the emulator ([v0.2.0_emu.md](v0.2.0_emu.md)).
+
+## What was seen
+
+| Point | Build | Evidence |
+| --- | --- | --- |
+| Flashing, starting, menus | A, B | user |
+| Kodachrome 64 photo is in color | A | `PC221794.JPG` |
+| Lens HELIOS-44-2, 58 mm, F2.0 from the list in the photo and in playback | A | `PC221794.JPG`, `SHOT0001.PNG` |
+| Screenshot of the playback information screen, 720 x 480, complete | A | `SHOT0001.PNG` |
+| Look name **missing** in the photo ("Natural" in playback) | A | `PC221794.JPG`; fixed in B |
+| Look name shown in playback | B | user: "that looks good" |
+| Kodachrome 64 color in live view | B | user: "looks right too" |
+
+Not seen or not reported: everything else in the checklist. Live view was reported on for Kodachrome 64 only.
+
+---
+
+# Earlier: hardware log, v0.1.0 (never completed)
+
+**Camera Target:** Olympus OM-D E-M10 Mark II (`E120`, Stock Firmware `v1.4`)  
+**Release Tag:** `v0.1.0` (`caduceus_both_full_ux`)  
+**Current Verification Status:** `emulator-only` — **Hardware Gates A, B, and C are `PENDING` (no physical E-M10 Mark II body connected in this environment)**
+
+---
+
+## 1. Packaged Release Artifact Audit (`dist/v0.1.0/`)
+
+| Artifact | Size | SHA-256 | Notes |
+| --- | ---: | --- | --- |
+| `DCOLYMP/E1209999.BIN` | `69,599,232 B` | `8dcacc8d7a1bebce8afac26de4c8c75f986e4c9227c5c2b1dd7ec2f06dadb3e2` | Full 3-block OE updater (`0x0100` patched + `0x0101` & `0x0106` stock-identical) |
+| `restore/DCOLYMP/E1209999.BIN` | `69,599,232 B` | `ff9d302318ecf6e06c0b31c181fc6a185e93623e819749db31cec7977fa92052` | Untouched stock `OLY_E_120_1400_0000_0000.BIN` |
+| `EM10MOD/LOOKS.BIN` | `2,624 B` | `869b9643f9533a7d7b8aa783e8aa85e20a470435fb14f7c8055ba8a0087fa902` | Starter `EP7B` v4 film pack (`32` looks) |
+| `BUILD_INFO.txt` | — | `5194647444b7915c7b3cbb611833a3c7e837bf65b3be9bcbd3f60ee52d1cb0e1` | Build metadata (`217` edits, `10,873 B` modified in `0x0100`, `10,508 B` `boot1_cave`) |
+| `README.txt` | — | `de3bac7cb78bf3f2425390e8134db3c5699c1954a29e5bd82fbf115baf220a78` | On-card release instructions |
+| `port/releases/v0.1.0/edits.json` | — | `7c9cef081419499f9fd88c0ec403f8d945f4dc56e69a5863a7f25d5909268074` | Checked-in declarative patch recipe (verified toolchain-free rebuild byte-identical via `cmp`) |
+
+---
+
+## 2. Pre-Flight Emulator & Packaging Checks
+
+- **OE Container Packing & Checksum Audit (`build_em10ii.py`):**
+  - Confirmed `emit_pkg()` packs full 3-block container (`0x0100`, `0x0101`, `0x0106`, `69,599,232 B`).
+  - Re-parses packed `.BIN` with `oe_parse`, asserts OE block checksums `== 0`, asserts `0x0101` & `0x0106` byte-identical to stock, and asserts `0x0100` diff count `== 10873`.
+- **Toolchain-Free Reproducible Build (`--from-edits`):**
+  - Rebuilt from `port/releases/v0.1.0/edits.json` against stock firmware and `e120.json` hook allowlist (`217 edits, 10873 bytes changed`).
+  - `cmp dist/v0.1.0/DCOLYMP/E1209999.BIN tmp/from_edits_dist/DCOLYMP/E1209999.BIN` -> **exact byte match (`CMP_OK`)**.
+- **Packaged `.BIN` Direct Emulator Boot (`test_em10ii_emu.mjs` -> `testPackagedFirmwareBoot`):**
+  - See [v0.1.0_emu.md](v0.1.0_emu.md) for the live post-packaging `om-emu` boot transcript of `dist/v0.1.0/DCOLYMP/E1209999.BIN` (`emulator-only`).
+
+---
+
+## 3. Real Hardware Gate Status (`PENDING`)
+
+Execute each gate using [hardware_release_checklist.md](../hardware_release_checklist.md) and replace `PENDING` with `PASS` / `FAIL`, camera serial/date, `DEBUG.TXT`, and sample EXIF verification.
+
+| Gate | Scope | Status | Date / Operator | Notes |
+| --- | --- | --- | --- | --- |
+| Pre-Flight | Card R + Card F checksums & OE header check (`stage_sdcard.py`) | `READY` (host) / `PENDING` (SD card) | — | Host artifacts verified; awaiting physical FAT32 SD media |
+| Gate A | `OK + Power` flash, live view, `CadOS : 0.1.0` banner, no-card boot, Card R restore | `PENDING` | — | Requires physical `E120` hardware |
+| Gate B | Color Creator `0..29`, 14 ART modes, `LOOKS.BIN` (32 looks), EXIF name, `sharp_off`, `aspect_pano`, `video_rot`, `still_fx`, `ir_swap` | `PENDING` | — | Requires physical `E120` hardware |
+| Gate C | Bursts, sleep/wake >= 20 cycles, 2+ min 1080p soak, zero `CRASH.BIN` | `PENDING` | — | Requires physical `E120` hardware |

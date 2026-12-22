@@ -1,0 +1,260 @@
+{
+  "schema_version": 1,
+  "model": "E120",
+  "modules": {
+    "safety_step3_text": {
+      "title": "Firmware version screen string proof",
+      "phase": 3,
+      "tier": "safety",
+      "depends_on": [],
+      "conflicts": [],
+      "sections": [0],
+      "estimated_bytes": 128,
+      "status": "emulator-only",
+      "notes": "Non-functional firmware version banner string proof on Setup -> Firmware screen."
+    },
+    "safety_step4_data": {
+      "title": "Single 0xFF data cell write proof",
+      "phase": 3,
+      "tier": "safety",
+      "depends_on": [],
+      "conflicts": [],
+      "sections": [0],
+      "estimated_bytes": 64,
+      "status": "emulator-only",
+      "notes": "Minimal data-only proof writing safe resident sentinel / value."
+    },
+    "safety_step5_noop": {
+      "title": "No-op code hook execution proof",
+      "phase": 3,
+      "tier": "safety",
+      "depends_on": [],
+      "conflicts": [],
+      "sections": [0],
+      "estimated_bytes": 64,
+      "status": "emulator-only",
+      "notes": "Minimal hook executing cleanly in boot1/sec2 and resuming stock control flow."
+    },
+    "feature_sd_loader": {
+      "title": "EM10MOD/LOOKS.BIN SD loader + CADLOG.TXT logger",
+      "phase": 3,
+      "tier": "core",
+      "depends_on": [],
+      "conflicts": [],
+      "sections": [0, 3],
+      "estimated_bytes": 2400,
+      "status": "emulator-only",
+      "notes": "Allocates persistent state block P, loads EM10MOD/LOOKS.BIN (EP7B v3/v4), optional DEBUG.TXT -> CADLOG.TXT."
+    },
+    "feature_caduceus": {
+      "title": "Core film look engine (CCM, 6-axis Color Creator, Tone LUT)",
+      "phase": 3,
+      "tier": "core",
+      "depends_on": ["feature_sd_loader"],
+      "conflicts": [],
+      "entry_modes": ["art-mode", "color-wheel", "both"],
+      "sections": [0, 2, 3],
+      "estimated_bytes": 4096,
+      "status": "emulator-only",
+      "notes": "Intercepts Color Creator (hue 0..29 + vividness) and/or ART mode; drives 3x3 CCM, 6-axis gains, and tone curve."
+    },
+    "feature_gamma": {
+      "title": "Custom base gamma curve (+ split-tone if R/G/B supported)",
+      "phase": 3,
+      "tier": "feature",
+      "depends_on": ["feature_caduceus"],
+      "conflicts": [],
+      "sections": [0, 3],
+      "estimated_bytes": 1600,
+      "status": "emulator-only",
+      "notes": "Hooks gamma_stage / gamma builder on E120."
+    },
+    "feature_art_ux_gpi": {
+      "title": "ART Filter & SCP custom look names via GPI callbacks",
+      "phase": 3,
+      "tier": "ux",
+      "depends_on": ["feature_caduceus"],
+      "conflicts": [],
+      "sections": [0, 4],
+      "estimated_bytes": 2400,
+      "status": "emulator-only",
+      "notes": "Rewrites Picture Mode / ART / SCP string pointers from P table; no C3D (absent on E120)."
+    },
+    "feature_exif_name": {
+      "title": "EXIF ImageDescription & UserComment look stamping",
+      "phase": 3,
+      "tier": "feature",
+      "depends_on": ["feature_sd_loader"],
+      "conflicts": [],
+      "sections": [0, 3],
+      "estimated_bytes": 768,
+      "status": "emulator-only",
+      "notes": "Writes the name of the look a photo was taken with into its JPEG/ORF metadata, in the per-photo routine 0x6051000e."
+    },
+    "feature_ir_swap": {
+      "title": "Red/Blue channel swap for IR photography",
+      "phase": 3,
+      "tier": "feature",
+      "depends_on": ["feature_caduceus"],
+      "conflicts": [],
+      "sections": [0, 2, 3, 4],
+      "estimated_bytes": 4608,
+      "status": "emulator-only",
+      "notes": "Swaps R/B coefficients in CCM + WB base via Delete or customizable button function (val 2357)."
+    },
+    "feature_sharp_off": {
+      "title": "True-zero sharpness floor override",
+      "phase": 3,
+      "tier": "feature",
+      "depends_on": ["feature_caduceus"],
+      "conflicts": [],
+      "sections": [0, 3],
+      "estimated_bytes": 384,
+      "status": "emulator-only",
+      "notes": "Disables/overrides minimum sharpening floor when look requests sharp_off."
+    },
+    "feature_aspect_pano": {
+      "title": "XPan / 21:9 aspect ratio crop + LV guide",
+      "phase": 3,
+      "tier": "feature",
+      "depends_on": ["feature_sd_loader"],
+      "conflicts": [],
+      "sections": [0, 2, 3, 4],
+      "estimated_bytes": 2048,
+      "status": "emulator-only",
+      "notes": "Verified sid 270 aspect pipeline extension for 21:9 XPan."
+    },
+    "feature_video_rot": {
+      "title": "90-degree vertical video tkhd orientation matrix",
+      "phase": 3,
+      "tier": "feature",
+      "depends_on": ["feature_sd_loader"],
+      "conflicts": [],
+      "sections": [0, 6],
+      "estimated_bytes": 512,
+      "status": "emulator-only",
+      "notes": "Patches the tkhd matrix in the MOV writer when CAD_STATE.rot_mode is 1..3. INACTIVE: no code sets rot_mode yet."
+    },
+    "feature_crash_log": {
+      "title": "Non-fatal exception/NMI CRASH.BIN SD writer",
+      "phase": 3,
+      "tier": "diagnostic",
+      "depends_on": ["feature_sd_loader"],
+      "conflicts": [],
+      "sections": [0, 3],
+      "estimated_bytes": 768,
+      "status": "emulator-only",
+      "notes": "Captures panic/NMI register state in reserved SDRAM and flushes CRASH.BIN on next boot."
+    },
+    "feature_look_icon": {
+      "title": "Letters of the look's name (V5) in place of the ART 1..14 symbols",
+      "phase": 3,
+      "tier": "ux",
+      "depends_on": ["feature_caduceus"],
+      "conflicts": [],
+      "sections": [4],
+      "estimated_bytes": 14336,
+      "status": "emulator-only",
+      "notes": "Hook in the camera's symbol drawing. Menu, live view, panels and mode dial badge; stock symbols for empty slots and without LOOKS.BIN."
+    },
+    "feature_screenshot": {
+      "title": "Button function Screenshot: saves the screen to the card",
+      "phase": 3,
+      "tier": "feature",
+      "depends_on": ["feature_ir_swap", "feature_custom_buttons"],
+      "conflicts": [],
+      "sections": [1, 4],
+      "estimated_bytes": 12288,
+      "status": "emulator-only",
+      "notes": "Custom Menu B, Button Function: Fn1, Fn2, Fn3, movie button, Delete, L-Fn. Writes SHOTnnnn.PNG to the top folder of the card from live view, menus and playback. On the camera so far: one playback information screen (2026-12-22, build bda2c489). See port/docs/screenshot.md."
+    },
+    "feature_split": {
+      "title": "Split toning: a look's colors for shadows and highlights",
+      "phase": 3,
+      "tier": "feature",
+      "depends_on": ["feature_caduceus"],
+      "conflicts": [],
+      "sections": [3, 4],
+      "estimated_bytes": 4096,
+      "status": "emulator-only",
+      "notes": "Bends the camera's red, green and blue tone curves. Live view and photos. Looks without split toning and everything without LOOKS.BIN keep the stock curves."
+    },
+    "feature_play_name": {
+      "title": "The look's name on the playback information screen",
+      "phase": 3,
+      "tier": "ux",
+      "depends_on": ["feature_exif_name", "feature_art_ux_gpi"],
+      "conflicts": [],
+      "sections": [2, 4],
+      "estimated_bytes": 2048,
+      "status": "emulator-only",
+      "notes": "Reads the name this firmware wrote into the photo (UserComment). Photos only; movies keep the stock text."
+    },
+    "feature_still_fx": {
+      "title": "Film grain in photos taken with a look",
+      "phase": 3,
+      "tier": "feature",
+      "depends_on": ["feature_caduceus"],
+      "conflicts": [],
+      "sections": [0, 3, 4],
+      "estimated_bytes": 3072,
+      "status": "emulator-only",
+      "notes": "Sends photos of looks with grain down the stock two-pass (e-Portrait) route and adds the grain between the passes; any doubt means a stock photo. See port/docs/look_grain.md."
+    },
+    "feature_panapring": {
+      "title": "Panasonic lens aperture-ring support (SSC polling + Av override)",
+      "phase": 3,
+      "tier": "feature",
+      "depends_on": [],
+      "conflicts": [],
+      "sections": [0, 1, 3],
+      "estimated_bytes": 1536,
+      "status": "emulator-only",
+      "notes": "Enables Panasonic SSC bit-0 aperture-ring polling/decode in Sec 1 and overrides prop_get(0x80ca) in A/M/C(A/M) modes + EV quantization midpoint in Sec 3 when ring != 'A' stop (0x8000)."
+    },
+    "feature_custom_buttons": {
+      "title": "Remappable Delete button (SID 572 / CUSTOM8) under Button Function",
+      "phase": 3,
+      "tier": "feature",
+      "depends_on": [],
+      "conflicts": [],
+      "sections": [0, 1, 2, 4],
+      "estimated_bytes": 768,
+      "status": "emulator-only",
+      "notes": "Adds Delete Function (SID 572) under Record Function in B. Button/Dial -> Button Function and routes non-Play Delete press/release + held-key checks to CUSTOM8 (0x02001225)."
+    },
+    "recovery_force_defaults": {
+      "title": "Recovery: refuse saved settings, start from factory defaults",
+      "phase": 3,
+      "tier": "safety",
+      "depends_on": [],
+      "conflicts": [],
+      "sections": [0],
+      "estimated_bytes": 10,
+      "status": "emulator-only",
+      "notes": "Recovery build only, alone on stock firmware. Discards the user's camera settings at every start. Needs a camera that can still reach its updater. See port/docs/internal_storage.md."
+    },
+    "feature_look_page": {
+      "title": "Settings page of a look, with Grain",
+      "phase": 3,
+      "tier": "ux",
+      "depends_on": ["feature_caduceus", "feature_lens_info", "feature_still_fx"],
+      "conflicts": [],
+      "sections": [4],
+      "estimated_bytes": 8192,
+      "status": "emulator-only",
+      "notes": "RIGHT on a look in Picture Mode opens a page of our own instead of the ART filter's. Keeps its setting in the lens list's block. In the release (target lens_info). See port/docs/look_grain.md."
+    },
+    "feature_lens_info": {
+      "title": "Lens Info. Settings: stored list of lenses without electronic contacts",
+      "phase": 3,
+      "tier": "ux",
+      "depends_on": [],
+      "conflicts": [],
+      "sections": [3, 4],
+      "estimated_bytes": 16419,
+      "status": "emulator-only",
+      "notes": "Row in Custom Menu A, list page, edit page, stock keyboard for the name, digit boxes for focal length and aperture. Stores 512 bytes in the spare part of the settings image. Puts the marked lens into the EXIF of new photos taken without an electronic lens. In the release (target lens_info). See port/docs/lens_info.md."
+    }
+  }
+}
