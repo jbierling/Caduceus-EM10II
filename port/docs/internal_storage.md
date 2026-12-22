@@ -101,7 +101,7 @@ Our own bytes would sit where no stock code was found to look. The danger is a b
 
 ## 6. The read-only probe (step S0): done, removed
 
-A test build that only read the settings image and its saved copy, checked them against this map and wrote the result to the card. After the lens list worked on the camera, the build, its decoder and its tests were removed (2026-12-22). The files from the camera are kept as `NVP1.BIN` to `NVP3.BIN`.
+A test build that only read the settings image and its saved copy, checked them against this map and wrote the result to the card. After the lens list worked on the camera, the build, its decoder and its tests were removed (2026-12-22). The files from the camera, `NVP1.BIN` to `NVP3.BIN`, were deleted too; the table below records what they showed.
 
 ### Camera results (December 2026, one camera, run by the user)
 
@@ -147,7 +147,7 @@ Test results: [test_logs/force_defaults_emu.md](test_logs/force_defaults_emu.md)
 
 ## 8. Marker build (step S1): done, removed
 
-A test build that wrote 16 fixed bytes at image offset `0x1c000` once, after checking everything the probe checked, and left the saving to the camera. Removed together with the probe. The files from the camera are kept as `MK1.BIN` to `MK5.BIN`.
+A test build that wrote 16 fixed bytes at image offset `0x1c000` once, after checking everything the probe checked, and left the saving to the camera. Removed together with the probe. The files from the camera, `MK1.BIN` to `MK5.BIN`, were deleted too; the table below records what they showed.
 
 ### Camera results (one camera, run by the user)
 
