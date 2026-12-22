@@ -43,11 +43,23 @@ def _find_tool(name: str) -> Path:
     raise FileNotFoundError(f"mn10300-elf-{name} not found in toolchain candidates or PATH")
 
 
-AS = _find_tool("as")
-LD = _find_tool("ld")
-OBJCOPY = _find_tool("objcopy")
-OBJDUMP = _find_tool("objdump")
-NM = _find_tool("nm")
+class _Tool:
+    """A toolchain program, looked up when it is first run: --from-edits must work without the toolchain."""
+
+    def __init__(self, name: str):
+        self.name = name
+
+    def __str__(self) -> str:
+        return str(_find_tool(self.name))
+
+    __fspath__ = __str__
+
+
+AS = _Tool("as")
+LD = _Tool("ld")
+OBJCOPY = _Tool("objcopy")
+OBJDUMP = _Tool("objdump")
+NM = _Tool("nm")
 
 OE_PERM = [1, 3, 0, 2, 6, 4, 7, 5, 11, 10, 9, 8, 13, 14, 12, 15]
 OE_INV_PERM = [0] * 16

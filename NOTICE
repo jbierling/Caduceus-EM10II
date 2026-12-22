@@ -1,0 +1,31 @@
+Caduceus for the Olympus OM-D E-M10 Mark II (E120 v1.4)
+Based on Caduceus for the Olympus PEN E-P7 by cakelesscoder
+(https://github.com/cakelesscoder/caduceus-ep7, Apache-2.0, Copyright 2026 cakelesscoder)
+and on Caduceus for the Olympus OM-D E-M10 Mark IV
+(https://github.com/hessius/Caduceus-EM10IV, Apache-2.0).
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This repository contains no Olympus / OM Digital Solutions firmware binaries.
+The official firmware (OLY_E_120_1400_0000_0000.BIN) is downloaded by the user
+from OM's update service and verified against its SHA-256 before building.
+
+Upstream credits:
+- cakelesscoder/caduceus-ep7 (Apache-2.0):
+  Caduceus architecture, Control Panel, LOOKS.BIN v3/v4 format, and the
+  constants of the 12-sector colour curves (port/scripts/sector_curves.py).
+- hessius/Caduceus-EM10IV (Apache-2.0):
+  the port this one follows: lens list, look names, look letters, halation.
+- atx/fenykl (MIT, Copyright (c) 2026 Josef Gajdusek):
+  E-M10 II research; the photo processing route of
+  port/patches/feature_still_fx and the screen capture of
+  port/patches/feature_screenshot. Licence text:
+  port/patches/feature_screenshot/LICENSE.fenykl
+- yogihybo/Olympus-EM5ii-Firmware (Apache-2.0):
+  parts of split toning (port/patches/feature_split) and of the screenshot
+  function (port/patches/feature_screenshot).
+- flatpanda/om-emu (own licence):
+  emulator used for testing; not part of this repository.
+
+"Olympus", "OM-D", "PEN", "OM SYSTEM" and film names are trademarks of their
+respective owners. Not affiliated with OM Digital Solutions, Fujifilm, or Kodak.
