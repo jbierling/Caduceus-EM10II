@@ -21,7 +21,7 @@ Rebuilding from `edits.json` gives the same `E1209999.BIN`, byte for byte.
 | A | `bda2c489ff997a97631a45a083c1501a307bef4aae9e7a654a6e1ae9cd47b688` | same, except `feature_exif_name` and the version text |
 | B | `6220950fa1bd106181bcddd91a12a259491fb05cefe44a24b96abfe57c3c854a` | version digit, and the storage-test marker check removed from `feature_lens_info` |
 
-The release file itself has only been started in the emulator ([v0.2.0_emu.md](v0.2.0_emu.md)).
+The release file itself was flashed after build B (reported by the user, 2026-12-22). Emulator results: [v0.2.0_emu.md](v0.2.0_emu.md).
 
 ## What was seen
 
@@ -34,6 +34,9 @@ The release file itself has only been started in the emulator ([v0.2.0_emu.md](v
 | Look name **missing** in the photo ("Natural" in playback) | A | `PC221794.JPG`; fixed in B |
 | Look name shown in playback | B | user: "that looks good" |
 | Kodachrome 64 color in live view | B | user: "looks right too" |
+| Firmware screen shows `CadOS : 0.2.0` | release | user |
+| Lens list still there, HELIOS-44-2 still marked | release | user |
+| Nothing looks wrong since flashing | release | user; no particular tests reported |
 
 Not seen or not reported: everything else in the checklist. Live view was reported on for Kodachrome 64 only.
 

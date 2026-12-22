@@ -21,8 +21,8 @@ Mark II.
 > firmware 1.4 only**. Never install it on any other camera.
 
 > [!NOTE]
-> **Version 0.2.0 is experimental.** Its main features have been tried on one real camera, using nearly identical
-> test builds. Much of the rest has only run in an emulator. See [what was checked](docs/RELEASE_NOTES.md#what-was-checked).
+> **Version 0.2.0 is experimental.** It runs on one real camera, where its main features have been tried.
+> Much of the rest has only run in an emulator. See [what was checked](docs/RELEASE_NOTES.md#what-was-checked).
 
 ## Why?
 
@@ -160,8 +160,8 @@ Insert the rescue card and repeat the hold-**OK** update. *Setup → Firmware* r
 ## Good to know
 
 - **Checked on a real camera:** flashing, the menus, Kodachrome 64 in live view and in a photo, the look's name in
-  playback, lens data in a photo, and a screenshot. The other looks, the ultra-wide formats, IR swap and the
-  aperture ring have only run in the emulator. So has the exact 0.2.0 file.
+  playback, lens data in a photo, and a screenshot. Some of this was seen with test builds made just before 0.2.0. The other looks, the ultra-wide formats, IR swap and the
+  aperture ring have only run in the emulator.
 - **Grain and halation appear in the saved JPEG**, not in live view or in the review right after the shot. Bursts
   and brackets are taken without them.
 - **Not everything in a look is applied yet.** Glow, clarity, borders and white balance shifts are ignored, so looks

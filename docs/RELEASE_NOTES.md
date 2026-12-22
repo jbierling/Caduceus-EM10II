@@ -26,7 +26,7 @@ This is the first version used on a real camera. It is still experimental. Befor
 
 ### What was checked
 
-**On one E-M10 Mark II, 2026-12-22.** The camera ran two test builds. This release differs from the last one only in the version text, and in the lens list no longer knowing a marker that was used while testing the storage. The release file itself has been started in the emulator, not yet on a camera.
+**On one E-M10 Mark II, 2026-12-22.** The camera ran two test builds and then this release. The release differs from the last test build only in the version text, and in the lens list no longer knowing a marker that was used while testing the storage. The last two rows of the table were checked with the release itself, the others with the test builds.
 
 | Checked on the camera | Result |
 | --- | --- |
@@ -36,6 +36,10 @@ This is the first version used on a real camera. It is still experimental. Befor
 | Look name on the playback information screen | Shown |
 | Marked lens in a photo (HELIOS-44-2, 58 mm, F2.0) | Written, and shown in playback |
 | Screenshot of a playback screen | Correct |
+| Firmware screen | Shows `CadOS : 0.2.0` |
+| Lens list and its mark after updating to the release | Still there |
+
+The user has seen nothing wrong since installing the release.
 
 **Only in the emulator so far:** everything else. In particular:
 
