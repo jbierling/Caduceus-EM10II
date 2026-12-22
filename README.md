@@ -1,6 +1,6 @@
 # Caduceus-EM10II
 
-Port of [Caduceus-EM10IV](../Caduceus-EM10IV) custom film-simulation firmware to the **Olympus OM-D E-M10 Mark II (`E120`, v1.4, TruePic VII)** using **Option A (Pure Flash/ROM-Patch)**.
+Port of [Caduceus-EM10IV](https://github.com/jbierling/Caduceus-EM10IV) custom film-simulation firmware to the **Olympus OM-D E-M10 Mark II (`E120`, v1.4, TruePic VII)** using **Option A (Pure Flash/ROM-Patch)**.
 
 > **Status: v0.2.0 (2026-12-22).** Emulator-tested; partly checked on one camera. What was checked: [release notes](docs/RELEASE_NOTES.md). Experimental: prepare a restore card before flashing.
 
