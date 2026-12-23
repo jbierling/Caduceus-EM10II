@@ -1,4 +1,4 @@
-"""feature_still_fx: film grain and halation in photos taken with a look. Design: port/docs/look_grain.md; the work is in still_fx.c.
+"""feature_still_fx: glow, halation, film grain and border in photos taken with a look. Design: port/docs/look_grain.md; the work is in still_fx.c.
 
 Four hooks in the photo development (section 3) with small stubs in the boot1 cave, the work in the gap after section 4: a job starts, the camera asks whether it takes
 two passes, the face detection between the passes (our effects go there), the stock beauty effect (left out for our photos).
@@ -35,7 +35,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         (HERE / "still_fx.gen.s").read_text() + (HERE / "glue.s").read_text(),
         regions={".text": (CODE_AT, RODATA_AT), ".rodata": (RODATA_AT, STATE_AT), ".stubs": (stubs_at, stubs_at + STUBS_MAX)},
         syms={"_FX": STATE_AT | 0x40000000, "E120_EXEC_HELPER": EXEC_HELPER, "E120_FACE": FACE, "E120_BEAUTY": BEAUTY,
-              "E120_SRC_YC": 0x604F8B93, "E120_FLUSH": 0x6007F577, "E120_SECTION_LOADED": 0xA1C18044,
+              "E120_SRC_YC": 0x604F8B93, "E120_FLUSH": 0x6007F577, "E120_TASK_SLEEP": 0x6006992F, "E120_IRQ_LOCK": 0x60088483,
+              "E120_IRQ_UNLOCK": 0x600884CC, "E120_SECTION_LOADED": 0xA1C18044,
               "FX_SIGN_AT": sec4_ext.sign_at("feature_still_fx"), "FX_SIGN": sec4_ext.SIGN,
               "E120_PROP_GETTER": int(cfg["services"]["prop_getter"], 16), **{h[3]: h[4] for h in HOOKS}},
         audit=False,
@@ -61,8 +62,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         edits.append({"kind": "0x100", "addr": f"0x{site:08x}", "expect": stock, "new": new.ljust(len(old), b"\xcb").hex(),
                       "why": f"Photo effects: {why}"})
         sites.append((site, site + len(old)))
-    keep = ("fx_exec_hook", "fx_route_hook", "fx_face_hook", "fx_beauty_hook", "_fx_grain", "_fx_halo", "_fx_exec", "_fx_route", "_fx_face",
-            "_fx_beauty")
+    keep = ("fx_exec_hook", "fx_route_hook", "fx_face_hook", "fx_beauty_hook", "_fx_grain", "_fx_halo", "_fx_soft", "_fx_border", "_fx_exec", "_fx_route", "_fx_face",
+            "_fx_beauty", "_fw_sleep", "_fw_flush")
     return {
         "name": "feature_still_fx",
         "edits": edits,

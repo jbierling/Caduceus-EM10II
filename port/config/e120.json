@@ -905,7 +905,7 @@
     }
   },
   "release_sites": {
-    "note": "Sites of the v0.2.0 release not listed under hooks, each checked against the stock bytes by its patch module. Used only by --from-edits.",
+    "note": "Sites of the v0.2.0 and v0.3.0 releases not listed under hooks, each checked against the stock bytes by its patch module. Used only by --from-edits.",
     "sites": [
       ["0x60042049", 4], ["0x60237dc1", 7], ["0x6023b8ce", 7], ["0x6029e62a", 8], ["0x602e32b9", 7], ["0x6037c6c8", 4],
       ["0x60390b80", 4], ["0x60390b88", 4], ["0x60390b94", 4], ["0x60390b9c", 4], ["0x60390ba8", 4], ["0x60390bb0", 4],
@@ -938,7 +938,11 @@
       ["0x60d78fea", 2], ["0x60d78fec", 4], ["0x60d78ff4", 4], ["0x60d78ff8", 4], ["0x60d78ffc", 4], ["0x60d79006", 2],
       ["0x60d79008", 4], ["0x60d79010", 4], ["0x60d79014", 4], ["0x60d79018", 4], ["0x60d79022", 2], ["0x60d79024", 4],
       ["0x60d7902c", 4], ["0x60d79030", 4], ["0x60d79034", 4], ["0x60d7903e", 2], ["0x60d79040", 4], ["0x60d79048", 4],
-      ["0x60d7904c", 4], ["0x60d79050", 4], ["0x60d7beb0", 8]
+      ["0x60d7904c", 4], ["0x60d79050", 4], ["0x60d7beb0", 8],
+      ["0x6015be1a", 8], ["0x6015be4c", 8], ["0x6015bec5", 8], ["0x6015bf25", 8], ["0x602371f9", 7], ["0x604e38da", 5],
+      ["0x604e3915", 5], ["0x604f808d", 5], ["0x604f8127", 5], ["0x605f8f3c", 6], ["0x605f8f42", 6], ["0x605f9114", 6],
+      ["0x605f911a", 6], ["0x60614b5c", 44], ["0x60614b88", 44], ["0x60614ce8", 44], ["0x60614d14", 44], ["0x60c980b4", 4],
+      ["0x60c981c4", 4], ["0x60d33d8c", 8]
     ]
   }
 }

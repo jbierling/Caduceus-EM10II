@@ -40,7 +40,7 @@ The release file itself was flashed after build B (reported by the user, 2026-12
 
 Not seen or not reported: everything else in the checklist. Live view was reported on for Kodachrome 64 only.
 
-## After the release: lens correction button (target `lens_corr`, not released)
+## After the release: lens correction button (target `lens_corr`)
 
 | Test build | SHA-256 | Seen (user) |
 | --- | --- | --- |
@@ -49,6 +49,17 @@ Not seen or not reported: everything else in the checklist. Live view was report
 | 3 | `869ff81e811d1a22b21308ba1024a25fb827c9bafcab48823817704dcf95a45f` | 2026-12-23: the sign, "looks good" |
 
 Not reported: photos, movies, the menu text, and whether the sign was seen on the monitor or in the viewfinder.
+
+## After the release: eight more look settings (target `lens_corr`)
+
+| Test build | SHA-256 | Seen (user) |
+| --- | --- | --- |
+| 1 | `236424034d395d8aeb4829ce0f764af29a010a06ca9f4eafb68b857772ec6866` | 2026-12-23: with Velvia 50 and Glow not Off, taking a picture reboots the camera, with any Border setting; with Glow off photos work. No `CRASH.BIN` |
+| 2 | `135aebb43223f79f1c25bdd6987a7fa0dafb545e0db9f3697ae813c6a8245806` | 2026-12-23: "Build 2 works", in reply to a request for three photos with Velvia 50: Border White +3 alone, Grain Low alone, Glow Bloom alone. A photo with Glow took about 8 seconds to save; whether the glow was visible was not reported. What was changed: [look_grain.md](../look_grain.md), section 7 |
+
+First trial of 0.3.0 (`bd2589c1be364509733ab56a418177231dc106ca6462d40655c1207b930afeb7`), 2026-12-23, user: a photo with Glow took about 4 seconds; Off, Bloom and Bloom+ looked the same. v0.3.0 (`0160ca461a9d6cccbbe785164859f40fea7054ba53e6d2de98c757c690a31f3d`) has a wider and stronger glow (section 8 there). 2026-12-23, user: with it the difference can be seen in a photo, and saving takes about 6 seconds. The request was for a lamp in a dark room with Bloom+ and Border White +5 against both Off; the border was not mentioned.
+
+Not reported: how border and grain look, tints and amounts, Sharpness, Noise Filter, halation, the other Glow and Border values.
 
 ---
 

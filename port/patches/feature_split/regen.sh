@@ -4,6 +4,7 @@
 set -e
 cd "$(dirname "$0")"
 GCC="${1:-../../../../fovea/toolchain/install/bin/mn10300-elf-gcc}"
+python3 ../feature_lens_info/layout.py > layout.h
 "$GCC" -std=gnu17 -Os -ffreestanding -mno-mult-bug -fno-common -fno-jump-tables -fno-merge-constants -fno-unwind-tables \
 	-fno-asynchronous-unwind-tables -fno-tree-loop-distribute-patterns -Wall -Wextra -Werror \
-	-S -o split.gen.s split.c
+	-include layout.h -S -o split.gen.s split.c

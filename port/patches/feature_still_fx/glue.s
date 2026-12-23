@@ -108,9 +108,22 @@ _fw_src_yc:
     call E120_SRC_YC,[d2,d3,a2,a3],44
     ret  [],4
 .global _fw_flush
-_fw_flush:
-    add  -4,sp
+_fw_flush:                           /* interrupts off around it, as the stock callers do: it switches the cache off and then empties
+                                    it, so what an interrupt or another task stores meanwhile would be lost or overwritten */
+    add  -8,sp
+    clr  d0
+    call E120_IRQ_LOCK,[d2],8
+    mov  d0,(4,sp)
     call E120_FLUSH,[d2],8
+    mov  (4,sp),d0
+    call E120_IRQ_UNLOCK,[d2],8
+    ret  [],8
+
+/* void fw_sleep(ms): the camera's other tasks run */
+.global _fw_sleep
+_fw_sleep:
+    add  -4,sp
+    call E120_TASK_SLEEP,[d2],8
     ret  [],4
 
 /* void fx_row(u32 *p, u32 *end, const u16 *step, const int *noise) */
@@ -207,4 +220,220 @@ _fx_glow:
     cmp  d0,a0
     bcs  1b
     add  16,sp
+    ret  [d2,d3,a2,a3],16
+
+/* u32 fx_sum(const u32 *p, const u32 *end): the sum of the first bytes of the words */
+.global _fx_sum
+_fx_sum:
+    mov  d0,a0
+    mov  d1,a1
+    clr  d0
+1:  movbu (a0),d1
+    add  d1,d0
+    inc4 a0
+    cmp  a1,a0
+    bcs  1b
+    ret  [],0
+
+/* void fx_bloom, fx_clarity(u32 *p, const struct soft *g): glow and clarity over whole strips, at least one, see still_fx.c. Four
+ * pairs a turn: every strip has a multiple of four. In clarity the two pixels of a pair take turns, so nothing waits for the
+ * load just before it; glow leaves out writes that change nothing. */
+.global _fx_bloom
+_fx_bloom:
+    movm [d2,d3,a2,a3],(sp)
+    add  -24,sp
+    mov  d0,a0
+    mov  d1,a1
+    mov  (a1),d0
+    mov  d0,(20,sp)              /* at */
+    mov  (4,a1),d0
+    mov  d0,(8,sp)               /* strips to go */
+    mov  (8,a1),d0
+    mov  d0,(12,sp)              /* bytes */
+    mov  (12,a1),d0
+    mov  d0,(16,sp)              /* shift */
+    mov  (16,a1),a2              /* own */
+    mov  (20,a1),a3              /* limit */
+1:  mov  (20,sp),a1
+    mov  (a1),d3                 /* v */
+    inc4 a1
+    mov  a1,(20,sp)
+    mov  (a1),d1
+    sub  d3,d1
+    mov  (16,sp),d0
+    asr  d0,d1
+    mov  d1,(4,sp)               /* its change for two pairs */
+    mov  (12,sp),d0
+    add  a0,d0
+    mov  d0,a1
+2:
+    mov  d3,d2
+    asr  16,d2
+    mov  (4,sp),d0
+    add  d0,d3
+    movbu (a0),d0
+    movbu (d0,a2),d1
+    add  d2,d1
+    cmp  d0,d1
+    bls  3f
+    movbu d1,(a0)
+3:
+    movbu (2,a0),d0
+    movbu (d0,a2),d1
+    add  d2,d1
+    cmp  d0,d1
+    bls  3f
+    movbu d1,(2,a0)
+3:
+    movbu (4,a0),d0
+    movbu (d0,a2),d1
+    add  d2,d1
+    cmp  d0,d1
+    bls  3f
+    movbu d1,(4,a0)
+3:
+    movbu (6,a0),d0
+    movbu (d0,a2),d1
+    add  d2,d1
+    cmp  d0,d1
+    bls  3f
+    movbu d1,(6,a0)
+3:
+    mov  d3,d2
+    asr  16,d2
+    mov  (4,sp),d0
+    add  d0,d3
+    movbu (8,a0),d0
+    movbu (d0,a2),d1
+    add  d2,d1
+    cmp  d0,d1
+    bls  3f
+    movbu d1,(8,a0)
+3:
+    movbu (10,a0),d0
+    movbu (d0,a2),d1
+    add  d2,d1
+    cmp  d0,d1
+    bls  3f
+    movbu d1,(10,a0)
+3:
+    movbu (12,a0),d0
+    movbu (d0,a2),d1
+    add  d2,d1
+    cmp  d0,d1
+    bls  3f
+    movbu d1,(12,a0)
+3:
+    movbu (14,a0),d0
+    movbu (d0,a2),d1
+    add  d2,d1
+    cmp  d0,d1
+    bls  3f
+    movbu d1,(14,a0)
+3:
+    add  16,a0
+    cmp  a1,a0
+    bcs  2b
+    mov  (8,sp),d0
+    add  -1,d0
+    mov  d0,(8,sp)
+    cmp  0,d0
+    bne  1b
+    add  24,sp
+    ret  [d2,d3,a2,a3],16
+
+.global _fx_clarity
+_fx_clarity:
+    movm [d2,d3,a2,a3],(sp)
+    add  -24,sp
+    mov  d0,a0
+    mov  d1,a1
+    mov  (a1),d0
+    mov  d0,(20,sp)              /* at */
+    mov  (4,a1),d0
+    mov  d0,(8,sp)               /* strips to go */
+    mov  (8,a1),d0
+    mov  d0,(12,sp)              /* bytes */
+    mov  (12,a1),d0
+    mov  d0,(16,sp)              /* shift */
+    mov  (16,a1),a2              /* own */
+    mov  (20,a1),a3              /* limit */
+1:  mov  (20,sp),a1
+    mov  (a1),d3                 /* v */
+    inc4 a1
+    mov  a1,(20,sp)
+    mov  (a1),d1
+    sub  d3,d1
+    mov  (16,sp),d0
+    asr  d0,d1
+    mov  d1,(4,sp)               /* its change for two pairs */
+    mov  (12,sp),d0
+    add  a0,d0
+    mov  d0,a1
+2:
+    mov  d3,d2
+    asr  16,d2
+    mov  (4,sp),d0
+    add  d0,d3
+    movbu (a0),d0
+    movbu (2,a0),d1
+    add  d0,d0
+    add  d1,d1
+    movhu (d0,a2),d0
+    movhu (d1,a2),d1
+    add  d2,d0
+    add  d2,d1
+    movbu (d0,a3),d0
+    movbu (d1,a3),d1
+    movbu d0,(a0)
+    movbu d1,(2,a0)
+    movbu (4,a0),d0
+    movbu (6,a0),d1
+    add  d0,d0
+    add  d1,d1
+    movhu (d0,a2),d0
+    movhu (d1,a2),d1
+    add  d2,d0
+    add  d2,d1
+    movbu (d0,a3),d0
+    movbu (d1,a3),d1
+    movbu d0,(4,a0)
+    movbu d1,(6,a0)
+    mov  d3,d2
+    asr  16,d2
+    mov  (4,sp),d0
+    add  d0,d3
+    movbu (8,a0),d0
+    movbu (10,a0),d1
+    add  d0,d0
+    add  d1,d1
+    movhu (d0,a2),d0
+    movhu (d1,a2),d1
+    add  d2,d0
+    add  d2,d1
+    movbu (d0,a3),d0
+    movbu (d1,a3),d1
+    movbu d0,(8,a0)
+    movbu d1,(10,a0)
+    movbu (12,a0),d0
+    movbu (14,a0),d1
+    add  d0,d0
+    add  d1,d1
+    movhu (d0,a2),d0
+    movhu (d1,a2),d1
+    add  d2,d0
+    add  d2,d1
+    movbu (d0,a3),d0
+    movbu (d1,a3),d1
+    movbu d0,(12,a0)
+    movbu d1,(14,a0)
+    add  16,a0
+    cmp  a1,a0
+    bcs  2b
+    mov  (8,sp),d0
+    add  -1,d0
+    mov  d0,(8,sp)
+    cmp  0,d0
+    bne  1b
+    add  24,sp
     ret  [d2,d3,a2,a3],16

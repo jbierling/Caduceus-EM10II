@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * test_look_grain_emu.mjs - checks for grain and halation in photos and the looks' settings pages (port/docs/look_grain.md). Emulator-only.
+ * test_look_grain_emu.mjs - checks for the effects in photos (glow, halation, grain, border), the look settings and their pages (port/docs/look_grain.md). Emulator-only.
  *   node port/scripts/test_look_grain_emu.mjs [case ...]
  * Without arguments it builds once and runs every case in its own process, four at a time. Screenshots: tmp/look_grain/.
  * The emulator has no image hardware: the develop and encode steps, the face detection and the beauty effect are replaced by
@@ -19,10 +19,17 @@ const CARD = path.join(TMP, 'blank.card'), EMU = path.join(ROOT, 'refs_om_emu/em
 const RAM = 0x61b3cac0, RAM_U = 0xa1b3cac0, SHADOW = 0xa1e92c00, SIZE = 0x20000, BLOCK = 0x1c000, FLAG = 0xa1bf83f4;
 const LOADED = 0xa1c18044, IMG_MODE = 0xa1c2b048, IMG_STATE = 0xa1c2b04c, POOL = 0xa1c28708, SEQ = 0x615e4520, CAD = 0xa005ff80;
 const EXEC = 0x604f8d3d, ONE_PASS = 0x604f8ea9, DEVELOP = 0x604f32a2, ENCODE = 0x604f3335, FACE = 0x604f0971, BEAUTY = 0x604f0a33, LOG = 0xa0db0000;
-const W = { DONE: 0, NO_EFFECT: 1, JOB: 2, MODE: 3, DRIVE: 4, HEAP: 5, BUSY: 6, ROUTE_HEAP: 7, FACE: 8, PICTURE: 9 };
+const W = { DONE: 0, NO_EFFECT: 1, JOB: 2, MODE: 3, DRIVE: 4, HEAP: 5, BUSY: 6, ROUTE_HEAP: 7, FACE: 8, PICTURE: 9, SLOW: 11 };
 const TRI_X = 8, KODACHROME = 5, HALO_RED = 24, GRAIN_OF = { [TRI_X]: 3, [KODACHROME]: 0, 1: 1 };
 /* the settings word: 0 Look, then the values in the order of the list */
 const word = (grain, halo = 0, color = 0) => { const pair = (v) => ((v ^ 0xff) << 8 | v) >>> 0; return (pair(color << 4 | halo) * 65536 + pair(grain)) >>> 0; };
+/* the second word: glow, shadow tint, shadow amount, highlight tint, highlight amount, sharpness, border, noise filter */
+const SHIFT = { glow: 0, st: 3, sa: 6, ht: 9, ha: 12, sharp: 15, noise: 18, border: 21 };
+const word1 = (set) => { let v = 0; for (const [k, x] of Object.entries(set)) v |= x << SHIFT[k]; return (v | ((v ^ v >>> 7 ^ v >>> 14 ^ v >>> 21) & 0x7f) << 25) >>> 0; };
+const LEVELS = ['Look', 'Off', 'Low', 'Med', 'High'], TINTS = ['Look', 'Off', 'Orange', 'Green', 'Blue'];
+const ROWS = [['Grain', LEVELS], ['Halation', LEVELS], ['Halo Color', ['Look', 'Red', 'Amber', 'Warm', 'Blue']], ['Glow', ['Look', 'Off', 'Bloom', 'Bloom+', 'Clarity'], 'glow'],
+  ['Shadow Tint', TINTS, 'st'], ['Shadow Amount', LEVELS, 'sa'], ['Highlight Tint', TINTS, 'ht'], ['Highlight Amount', LEVELS, 'ha'], ['Sharpness', ['Look', 'Off', 'Low', 'Med', 'Camera'], 'sharp'],
+  ['Border', ['Off', ...[1, 2, 3, 4, 5].map((i) => `White +${i}`), ...[1, 2, 3, 4, 5].map((i) => `Black -${i}`)], 'border'], ['Noise Filter', ['Look', 'Off', 'Low', 'Std', 'Camera'], 'noise']];
 const h = (x) => '0x' + (x >>> 0).toString(16), run = (cmd, args) => spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8' });
 
 function prepare() {
@@ -60,17 +67,20 @@ async function open(name, { looks = true, target = 'lens_info', settings = true,
   o.u32 = (a) => o.read(a, 4).readUInt32LE(0);
   o.shot = (t) => o.ok(`shot:${path.join(TMP, `${name}_${String(++o.shots).padStart(2, '0')}_${t}.png`)}`);
   o.call = (fn, regs, x = {}) => { const q = s.input({ type: 'debug', op: 'call', fn, regs, ...x }); assert.ok(q.debug?.ok, `${name}: call ${h(fn)}: ${JSON.stringify(q).slice(0, 400)}`); return q.debug; };
+  o.noSleep = () => o.write(SLEEP, '00df8008');               // clr d0; ret [d2],8: code run by o.call is not in a task, so it cannot sleep
   o.prop = (p) => { o.call(0x60076b84, { d0: p, d1: 0, a0: 0 }); return o.u32(0xa1be81f4 + 8 * (p >> 4) + 4); };
   o.close = () => { const q = s.close(); fs.rmSync(img, { force: true }); assert.ok(q.ok, `${name}: ${JSON.stringify(q.errors)}`); };
   o.word = () => o.u32(RAM + BLOCK + 24);
-  o.setWord = (w, bad) => {                                 // a stored block with this word, as the camera would load it
-    const b = Buffer.alloc(512); b.write('CADLENS1', 0, 'latin1'); b.writeUInt16LE(1, 8); b.writeUInt16LE(512, 10); b.writeUInt16LE(10, 12); b.writeUInt32LE(w >>> 0, 24); b.write('Helios 44-2', 32, 'latin1'); b.writeUInt32LE(5800, 64); b.writeUInt16LE(1, 14);
+  o.word1 = () => o.u32(RAM + BLOCK + 28);
+  o.setWord = (w, bad, w1 = 0) => {                                 // a stored block with this word, as the camera would load it
+    const b = Buffer.alloc(512); b.write('CADLENS1', 0, 'latin1'); b.writeUInt16LE(1, 8); b.writeUInt16LE(512, 10); b.writeUInt16LE(10, 12); b.writeUInt32LE(w >>> 0, 24); b.writeUInt32LE(w1 >>> 0, 28); b.write('Helios 44-2', 32, 'latin1'); b.writeUInt32LE(5800, 64); b.writeUInt16LE(1, 14);
     b.writeUInt32LE(zlib.crc32(b) >>> 0, 20); if (bad) b[0] ^= 1; for (const v of [RAM, RAM_U]) o.write(v + BLOCK, b);
   };
   o.fx = () => { const b = o.read(sym.still_fx_state, 36); return { jobs: b.readUInt32LE(0), job: b.readUInt32LE(4), grain: b.readUInt32LE(8), why: b[14], done: b.readUInt32LE(16), halo: b.readUInt32LE(20), tint: b.readUInt32LE(24), lit: b.readUInt32LE(28) }; };
   const text = (b, at) => b.toString('latin1', at, b.indexOf(0, at));
-  o.lp = () => { const b = o.read(sym.look_page_state, 380); return [0, 1, 2, 3].map((i) => text(b, 36 * i)).filter(Boolean); };       // title, Grain, Halation, Halo Color
-  o.values = () => { const b = o.read(sym.look_page_state, 380); return [text(b, 144), ...[0, 1, 2, 3, 4].map((i) => text(b, 180 + 36 * i) + text(b, 360 + 4 * i))]; };   // title, values, * at the present one
+  /* struct state of look_page.c: title, 11 values, list title, 11 choices with their marks */
+  o.lp = () => { const b = o.read(sym.look_page_state, 920); return Array.from({ length: 1 + ROWS.length }, (_, i) => text(b, 36 * i)).filter(Boolean); };
+  o.values = () => { const b = o.read(sym.look_page_state, 920); return [text(b, 432), ...Array.from({ length: o.u32(sym.look_page_list_count) }, (_, i) => text(b, 468 + 36 * i) + text(b, 864 + 4 * i))]; };   // title, values, * at the present one
   o.ok('wait:1500'); o.write(LOADED, 'ff');
   if (settings) {
     const i = o.read(RAM, SIZE); i.writeUInt32LE(41, 4); i.writeUInt16LE(0, 2); let t = 0; for (let k = 0; k < SIZE; k += 2) t += i.readUInt16LE(k); i.writeUInt16LE(-t & 0xffff, 2);
@@ -87,7 +97,7 @@ async function studio(name, opt) {
   assert.equal(o.read(IMG_MODE, 2).readUInt16LE(0), 1, 'the camera sets aside the memory for ART modes');
   /* log = log << 4 | tag; d0 = result; ret [regs],frame */
   o.stub = (fn, tag, regs, frame, result = '00') => o.write(fn, `fca40000dba0f8c004f8e40${tag}fc810000dba0${result}df${regs}${frame}`);
-  o.stub(DEVELOP, 1, '30', '3c'); o.stub(FACE, 2, 'f0', '34'); o.stub(BEAUTY, 3, 'f0', '70'); o.stub(ENCODE, 4, 'f0', '10'); o.stub(ONE_PASS, 5, '30', '3c');
+  o.noSleep(); o.stub(DEVELOP, 1, '30', '3c'); o.stub(FACE, 2, 'f0', '34'); o.stub(BEAUTY, 3, 'f0', '70'); o.stub(ENCODE, 4, 'f0', '10'); o.stub(ONE_PASS, 5, '30', '3c');
   o.blank = o.read(J, 0x118); o.J = J; o.shot_ = shot;
   o.develop = ({ look = TRI_X, pm = 2, size = 0, seq = 1, kind = 0x1001, file = 1, setup = () => {} } = {}) => {
     o.write(J, o.blank); for (const [a, v] of [[J + 0x44, kind], [J + 0x110, file], [shot + 0x481a, size], [shot + 0x177a, 0], [SEQ, seq]]) { const b = Buffer.alloc(2); b.writeUInt16LE(v); o.write(a, b); }
@@ -112,7 +122,7 @@ function png(file) {
 /* the module's own record: files written, last result (0 = written), made from a copy */
 const shotState = (o) => { const b = o.read(o.sym.shot_state, 32); return { busy: b.readUInt32LE(4), usb: b.readUInt32LE(8), written: b.readUInt32LE(24), result: b.readUInt32LE(28), lent: o.u32(o.sym.shot_state + 32) }; };
 
-const GRAINED = 'develop face encode', STOCK = 'one-pass';
+const SLEEP = 0x6006992f, COUNT = 0xa0db1000, GRAINED = 'develop face encode', STOCK = 'one-pass';
 const cases = {
   photo: async (n) => {                                     // full size, the camera's own route code
     const o = await studio(n), r = o.develop();
@@ -135,7 +145,7 @@ const cases = {
     return 'all 14 ART positions reach live view as Natural when a look owns them (Kodachrome 64 no longer as Grainy Film), and unchanged without LOOKS.BIN';
   },
   grain: async (n) => {                                     // the pixels, on a made-up picture
-    const o = await open(n), w = 646, height = 200, pitch = 1344, at = 0x70000000, work = 0x71000000, out = [];
+    const o = await open(n), w = 646, height = 200, pitch = 1344, at = 0x70000000, work = 0x71000000, out = []; o.noSleep();
     const img = Buffer.alloc(pitch * (height + 1)); for (let i = 0; i < img.length; i++) img[i] = i & 1 ? (i * 7) & 255 : Math.floor((i % pitch) / 2 / w * 256) & 255;
     for (const g of [1, 2, 3]) {
       o.write(at, img); o.call(o.sym.still_fx_grain, { d0: at, d1: pitch }, { frame: [0, 0], stack: [0, 0, w | height << 16, work, g, 12345, 0, 0], limit: 200000000 });
@@ -169,7 +179,7 @@ const cases = {
     const one = o.develop({ size: 7, setup: () => o.write(POOL + 4, '01000000') }); assert.equal(one.seen, GRAINED, 'the photo\'s own raw block is fine'); o.write(POOL + 4, '00000000');
     check('LOOKS.BIN not loaded', W.NO_EFFECT, { setup: () => o.write(CAD + 4, '00') }, () => o.write(CAD + 4, '01'));
     const jobs = o.fx().jobs, other = o.develop({ size: 7, kind: 0x1002 }); assert.deepEqual([other.added, other.jobs, other.seen], [0, jobs, STOCK], 'other kinds of job');
-    for (const [what, a, off, on] of [['section 4 not loaded', LOADED, '07', 'ff'], ['our code not there', 0x60dabffc, '00000000', '4c454e53']]) {
+    for (const [what, a, off, on] of [['section 4 not loaded', LOADED, '07', 'ff'], ['our code not there', 0x60dadffc, '00000000', '4c454e53']]) {
       const j = o.fx().jobs, r = o.develop({ size: 7, setup: () => o.write(a, off) }); o.write(a, on); assert.equal(r.seen, STOCK, what); assert.equal(r.jobs, j, what);
     }
     assert.equal(o.develop({ size: 7 }).seen, GRAINED); o.close();
@@ -187,7 +197,7 @@ const cases = {
     return 'a failed step falls back to the stock pass; the camera\'s own e-Portrait still takes its own route';
   },
   halo: async (n) => {                                      // the pixels, against the E-M10 Mark IV's rule written down once more
-    const o = await open(n), w = 1286, height = 710, pitch = 2624, at = 0x70000000, work = 0x71000000;
+    const o = await open(n), w = 1286, height = 710, pitch = 2624, at = 0x70000000, work = 0x71000000; o.noSleep();
     const GAIN = [112, 176, 240], COLOR = [[48, 0, 0], [48, -24, 72], [56, -48, 48], [56, -36, 30], [48, 48, -20]], gw = Math.ceil(w / 64), gh = Math.ceil(height / 64);
     const scene = (paint) => { const b = Buffer.alloc(pitch * (height + 1)); for (let y = 0; y <= height; y++) for (let x = 0; x < pitch / 2; x++) { b[y * pitch + 2 * x] = paint(x, y); b[y * pitch + 2 * x + 1] = x & 1 ? 40 + (y & 127) : 240 - (y & 63); } return b; };
     const reference = (img, level, tint) => {
@@ -225,6 +235,115 @@ const cases = {
     o.setWord(word(0, 4, 3)); assert.deepEqual(run(TRI_X), [3, 3, 0], 'black and white stays without color');
     o.close(); return 'grain, halation and halo color each follow the setting, or the look where it says Look or is not valid; black-and-white looks get no color';
   },
+  glow: async (n) => {                                      // the pixels, against the rule written down once more
+    const o = await open(n), at = 0x70000000, work = 0x71000000, pitchOf = (w) => 2 * w + 64; o.noSleep();
+    const reference = (img, w, height, share) => {
+      const pitch = pitchOf(w), k = w > 2400 ? 5 : w > 1200 ? 4 : 3, size = 1 << k, half = size / 2, pairs = w / 2, blurShare = 1024 - share, gw = Math.ceil(w / size), gh = Math.ceil(height / size), out = Buffer.from(img);
+      let c = Array.from({ length: gh }, (_, cy) => Array.from({ length: gw }, (_, cx) => { let sum = 0, m = 0; for (let y = cy * size; y < Math.min(height, (cy + 1) * size); y += size / 4) for (let x = cx * size; x < Math.min(w, (cx + 1) * size); x += 2) { sum += img[y * pitch + 2 * x]; m++; } return Math.floor(sum * 64 / m); }));
+      const blur = (l) => { for (let j = 0; j < 2; j++) l = l.map((v, i) => ((l[i - 1] ?? v) + 2 * v + (l[i + 1] ?? v) + 2) >> 2); return l; };
+      const box = (l) => { for (let j = 0; j < 3; j++) l = l.map((_, i) => { let s = 0; for (let d = -4; d <= 4; d++) s += l[Math.max(0, Math.min(l.length - 1, i + d))]; return Math.floor(s / 9); }); return l; };
+      const cols = (f) => { for (let x = 0; x < gw; x++) f(c.map((q) => q[x])).forEach((v, y) => { c[y][x] = v; }); };
+      if (share > 1024) { c = c.map(blur); cols(blur); } else { c = c.map((l) => box(l.map((v) => v * v))); cols((l) => box(l).map((v) => Math.floor(Math.sqrt(v)))); }
+      const whole = half / 2 + Math.floor((pairs - half / 2) / half) * half;
+      for (let y = 0; y < height; y++) for (let p = 0; p < pairs; p++) {
+        const top = y < half ? 0 : (y - half) >> k, t = y < half ? 0 : (y - half) & (size - 1), bot = y < half ? 0 : Math.min(top + 1, gh - 1), li = (i) => { const q = Math.max(0, Math.min(gw - 1, i)); return c[top][q] * blurShare + 32767 + t * (((c[bot][q] - c[top][q]) * blurShare) >> k); };
+        const i = (p + half / 2) >> (k - 1), j = (p + half / 2) & (half - 1), left = li(i - 1), rise = li(i) - left;
+        for (const b of [0, 2]) { const a = y * pitch + 4 * p + b;
+          out[a] = Math.max(0, Math.min(255, ((img[a] * share + 512) >> 10) + ((left + (p < half / 2 || p >= whole ? 0 : (rise >> (k - 2)) * (j >> 1))) >> 16))); if (share < 1024) out[a] = Math.max(out[a], img[a]); }
+      }
+      return out;
+    };
+    const run = (img, w, height, share) => { o.write(at, img); o.call(o.sym.still_fx_soft, { d0: at, d1: pitchOf(w) }, { frame: [0, 0], stack: [0, 0, w | height << 16, work, share, 0, 0, 0], limit: 200000000 }); return o.read(at, img.length); };
+    const scene = (w, height, paint) => { const p = pitchOf(w), b = Buffer.alloc(p * (height + 1)); for (let y = 0; y <= height; y++) for (let x = 0; x < p / 2; x++) { b[y * p + 2 * x] = paint(x, y); b[y * p + 2 * x + 1] = (x * 5 + y) & 255; } return b; };
+    const paint = (x, y) => (x > 200 && x < 420 && y > 60 && y < 130 ? 255 : x > 500 && y > 90 ? 0 : (x * 7 + y * 3) & 127) & 255;
+    for (const [w, height] of [[2562, 150], [2594, 100], [1282, 170], [642, 210], [646, 90]]) { const img = scene(w, height, paint);
+      for (const share of [870, 461, 1100, 1420]) { const a = run(img, w, height, share), b = reference(img, w, height, share), i = a.findIndex((v, k) => v !== b[k]); assert.equal(i, -1, `${w} x ${height}, ${share}: byte ${i} is ${a[i]}, not ${b[i]}`); assert.ok(!a.equals(img)); } }
+    for (const v of [0, 1, 77, 128, 200, 254, 255]) { const flat = scene(642, 210, () => v); for (const share of [461, 563, 666, 768, 870, 1420]) assert.ok(run(flat, 642, 210, share).equals(flat), `an even area of ${v} stays`); }
+    o.close(); return 'softening and clarity match the rule in every byte for five picture sizes, also cut-off cells at the edges; colors and even areas stay, nothing outside the picture changes';
+  },
+  pauses: async (n) => {                                    // the effects let other tasks run, and give up in time
+    const o = await studio(n), out = [], set = (v, base = word(1, 1)) => o.setWord(base, false, word1(v));
+    const code = o.read(0x60da9000, 0x3000), limit = code.indexOf('00127a00', 0, 'hex'); assert.ok(limit > 0 && code.indexOf('00127a00', limit + 1, 'hex') < 0, 'the time limit in the code');
+    const stub = COUNT + 16, jump = Buffer.from([0xdc, 0, 0, 0, 0]); jump.writeInt32LE(((stub & 0x1fffffff) | 0x60000000) - o.sym.still_fw_sleep, 1);
+    o.write(stub, 'fca40010dba040fc81' + '0010dba0' + 'df0000'); o.write(o.sym.still_fw_sleep, jump);   // counts instead of sleeping
+    const go = (opt = {}) => { o.write(COUNT, '00000000'); const r = o.develop({ look: KODACHROME, ...opt }); return { ...r, naps: o.u32(COUNT) }; };
+    for (const [what, v, base] of [['glow', { glow: 3 }], ['clarity', { glow: 4 }], ['grain', {}, word(4, 1)], ['halation', {}, word(1, 4)], ['border', { border: 5 }]]) {
+      set(v, base); const r = go(); assert.equal(r.seen, GRAINED, what); assert.ok(r.naps >= (what === 'border' ? 1 : what === 'halation' ? 14 : 30), `${what}: ${r.naps} pauses`); out.push(`${what} ${(r.steps / 1e6).toFixed(0)} million, ${r.naps} pauses`);
+    }
+    const LOCK = 0x60088483, FLUSH = 0x6007f577, UNLOCK = 0x600884cc, at = o.hits.length; o.ok(`trace:${[LOCK, FLUSH, UNLOCK].map(h).join(',')}`); o.call(o.sym.still_fw_flush, {}); o.ok('trace:off');
+    assert.deepEqual(o.hits.slice(at).map((x) => x.pc), [LOCK, FLUSH, UNLOCK], 'interrupts are off while the cache is emptied');
+    set({ glow: 3 }); o.write(0x60da9000 + limit, '00000000'); const slow = go({ size: 7 }); assert.deepEqual([slow.seen, slow.why, slow.added, slow.fallback, slow.mark], ['develop face one-pass', W.SLOW, 0, 1, 0]);
+    o.write(0x60da9000 + limit, '00127a00'); assert.equal(go({ size: 7 }).seen, GRAINED, 'the next photo is fine again');
+    o.write(o.J + 0x44, '0220'); o.write(o.J + 0xdf, '00'); o.write(o.sym.still_fx_state + 4, Buffer.from(new Uint32Array([o.J]).buffer)); o.write(o.sym.still_fx_state + 12, '01');
+    for (const [kind, want] of [['0110', 1], ['0220', 0]]) { o.write(o.J + 0x44, kind); assert.equal(parseInt(o.call(o.sym.still_fx_route, { d0: o.J }, { frame: [0, 0] }).regs.d0), want, `job kind ${kind}`); }
+    o.close(); return `full-size photos: ${out.join('; ')}; past the time limit the photo is developed without effects, and a later job of another kind at the same address stays stock`;
+  },
+  border: async (n) => {                                    // the pixels: a frame of even width, the rest untouched
+    const o = await open(n), at = 0x70000000, PART = [983, 1966, 2949, 3932, 4915]; o.noSleep();
+    for (const [w, height] of [[640, 480], [646, 210], [270, 480], [16, 12]]) for (let v = 1; v <= 10; v++) {
+      const pitch = 2 * w + 64, img = Buffer.alloc(pitch * (height + 1)); for (let i = 0; i < img.length; i++) img[i] = (i * 13 + (i >> 9)) & 127 | 1;
+      o.write(at, img); o.call(o.sym.still_fx_border, { d0: at, d1: pitch }, { frame: [0, 0], stack: [0, 0, w | height << 16, v, 0, 0], limit: 200000000 });
+      const a = o.read(at, img.length), b = Math.max(1, Math.min(w, height) * PART[(v - 1) % 5] >> 16), side = 2 * ((b + 1) >> 1), Y = v < 6 ? 255 : 0, want = Buffer.from(img);
+      for (let y = 0; y < height; y++) for (let x = 0; x < w; x++) if (y < b || y >= height - b || x < side || x >= w - side) { want[y * pitch + 2 * x] = Y; want[y * pitch + 2 * x + 1] = 128; }
+      const i = a.findIndex((q, k) => q !== want[k]); assert.equal(i, -1, `${w} x ${height}, border ${v}: byte ${i} is ${a[i]}, not ${want[i]}`);
+    }
+    o.close(); return 'five widths in white and black on wide, tall and tiny pictures: exactly the frame is painted';
+  },
+  new_effects: async (n) => {                               // glow and border by the settings, on the camera's own route
+    const o = await studio(n), at = () => { const b = o.read(o.sym.still_fx_state + 32, 8); return [b.readUInt32LE(0), b.readUInt32LE(4)]; };
+    const rec = (look, a, v) => o.write(o.u32(CAD) + 64 * look + a, Buffer.from(v)), go = (set, look = KODACHROME, base = word(1, 1)) => { o.setWord(base, false, word1(set)); const r = o.develop({ look, size: 7 }); const [soft, border] = at(); assert.equal(r.seen, soft || border || r.grain || r.halo ? GRAINED : STOCK); return [soft, border]; };
+    assert.deepEqual(go({}), [0, 0]); for (const [v, soft] of [[1, 0], [2, 768], [3, 563], [4, 1260], [5, 0], [7, 0]]) assert.deepEqual(go({ glow: v }), [soft, 0], `glow ${v}`);
+    for (let b = 1; b <= 10; b++) assert.deepEqual(go({ border: b }), [0, b]); assert.deepEqual(go({ border: 11 }), [0, 0], 'no such border'); assert.deepEqual(go({ glow: 2, border: 7 }, TRI_X, word(0)), [768, 7], 'with grain');
+    for (const [fx, level, soft] of [[1, 1, 870], [1, 5, 461], [3, 1, 1100], [3, 5, 1420], [2, 3, 0], [1, 0, 0], [1, 6, 0], [4, 3, 0]]) { rec(KODACHROME, 28, [fx, level]); assert.deepEqual(go({}), [soft, 0], `the look's effect ${fx}, ${level}`); assert.deepEqual(go({ glow: 1 }), [0, 0], 'Off'); }
+    o.setWord(word(1, 1), false, word1({ glow: 3, border: 2 }) ^ 0x10); assert.equal(o.develop({ look: KODACHROME, size: 7 }).seen, STOCK, 'a word with a wrong bit');
+    o.setWord(word(1, 1), false, word1({ glow: 3, border: 2 })); for (const [what, opt] of [['no look', { look: 0 }], ['Color Creator', { pm: 9 }], ['burst', { seq: 3 }], ['raw file', { file: 3 }]]) assert.equal(o.develop({ look: KODACHROME, size: 7, ...opt }).seen, STOCK, what);
+    o.setWord(word(1, 1), false, word1({ glow: 3 })); const r = o.develop({ look: KODACHROME }); assert.equal(r.why, W.DONE); assert.equal(r.used, 0);
+    o.close(); return `each Glow and Border value, a look's own glow, and nothing for stock modes, Color Creator, bursts and raw files; glow of a full-size photo: ${(r.steps / 1e6).toFixed(0)} million instructions`;
+  },
+  tone_settings: async (n) => {                             // shadow and highlight settings and sharpness, in the camera's own development routine
+    const o = await open(n), pm = o.prop(0x9481), hue = o.prop(0xddd1), alloc = (size) => { const p = parseInt(o.call(0x600233df, { d0: size }).regs.a0); o.write(p, Buffer.alloc(size)); return p; };
+    const ctx = alloc(256), inp = alloc(4096), out = alloc(16384), per = alloc(16384), ce = alloc(16384), put = (a, v) => { const b = Buffer.alloc(4); b.writeUInt32LE(v >>> 0, 0); o.write(a, b); };
+    for (const [at, v] of [[4, inp], [8, ce], [12, out], [16, out + 5212], [52, per]]) put(ctx + at, v);
+    const develop = (mode, dirty, key = 2) => { o.write(pm, Buffer.from([mode])); put(ctx + 48, key); put(ctx + 56, dirty); o.call(0x604ba774, { a0: ctx }); };
+    const LOOK = 104, ext = o.u32(CAD) + 64 + 64 * o.read(CAD + 7, 1)[0] + 16 * 4, split = (sh, hl, flags = 0) => o.write(ext + 7, Buffer.from([sh, hl, flags])), b = (c, s) => c | (s & 15) << 4;
+    const used = () => o.u32(o.sym.split_state + 8 + 1544 * o.u32(o.sym.split_state) + 4), built = () => o.u32(o.sym.split_state + 4), curves = () => { const at = o.u32(out + 1052) || o.u32(out + 1056); return o.read(at, 1024).toString('hex'); };
+    /* the settings change, the page asks for rebuilds, live view develops with nothing else changed */
+    const set = (w1) => { o.setWord(0, false, word1(w1)); o.write(CAD + 0x17, '02'); };
+    develop(2, 0xffffffff); const natural = curves(); split(0, 0); develop(LOOK, 0xffffffff); const plain = curves();
+    const AMOUNT = [0, 0, 1, 3, 5], HUE = [0, 0, 1, 10, 6]; let count = 0;
+    for (const [sh, hl] of [[0, 0], [b(3, 2), b(8, -4)]]) { split(sh, hl);
+      for (let t = 0; t < 5; t++) for (let a = 0; a < 5; a++) {
+        const want = (own) => { const s = (own << 24) >> 28; if (t === 1 || a === 1 || (!own && t < 2)) return 0; const col = t > 1 ? HUE[t] : own & 15, mag = a > 1 ? AMOUNT[a] : Math.abs(s) || 3; return b(col, t > 1 || s > 0 ? mag : -mag); };
+        for (const [side, own] of [['s', sh], ['h', hl]]) { const other = side === 's' ? hl : sh, w = side === 's' ? want(own) | other << 8 : other | want(own) << 8; set({ [`${side}t`]: t, [`${side}a`]: a }); develop(LOOK, 0); count++;
+          if (w) assert.equal(used(), w, `${side} tint ${t}, amount ${a} on ${h(own)}: ${h(used())}`); else assert.equal(curves(), plain, `${side} tint ${t}, amount ${a}: no tint`); }
+      } }
+    split(0, 0); set({ st: 2, ha: 4 }); develop(LOOK, 0); assert.equal(used(), b(1, 3)); assert.notEqual(curves(), plain); develop(LOOK, 0); assert.equal(o.read(CAD + 0x17, 1)[0], 0); const q = built(); for (let i = 0; i < 5; i++) develop(LOOK, 0); assert.equal(built(), q, 'made once');
+    develop(2, 0); assert.equal(curves(), natural, 'Natural stays stock'); set({ st: 2 }); develop(2, 0); assert.equal(curves(), natural);
+    /* Color Creator: only what the look says */
+    split(0, 0); o.write(hue, '04'); set({ st: 4, sa: 4 }); develop(9, 0xffffffff, 9); const cc = curves(); set({}); develop(9, 0xffffffff, 9); assert.equal(curves(), cc, 'Color Creator ignores the settings');
+
+    /* sharpness: the stock stage's choice of gains by +1061, and nothing left behind */
+    const S = inp + 1061, gain = () => o.u32(out + 132), s8 = (v) => Buffer.from([v & 255]), GAINS = Array.from({ length: 11 }, (_, i) => o.u32(0x615dff78 + 4 * i)), stock = {};
+    set({}); for (const v of [-3, -2, -1, 0, 1, 2]) { o.write(S, s8(v)); develop(2, 0xffffffff); stock[v] = gain(); } assert.equal(new Set(Object.values(stock)).size, 6, JSON.stringify(stock)); assert.ok(stock[0]);
+    for (const own of [0, 2]) for (const cam of [-2, 0, 2]) { split(0, 0, own); o.write(S, s8(cam));
+      for (const [v, want] of [[0, own ? 0 : stock[cam]], [1, 0], [2, stock[-3]], [3, stock[-1]], [4, stock[cam]], [5, own ? 0 : stock[cam]]]) { set({ sharp: v }); develop(LOOK, 0); assert.equal(gain(), want, `sharpness ${v}, camera ${cam}, look ${own}`); assert.deepEqual(o.read(S, 1), s8(cam), 'the camera\'s value is put back'); develop(LOOK, 0); assert.equal(gain(), want, 'and stays'); } }
+    set({ sharp: 1 }); develop(2, 0); assert.equal(gain(), stock[2], 'Natural'); split(0, 0, 0); develop(9, 0xffffffff, 9); assert.equal(gain(), stock[2], 'Color Creator');
+    o.close(); return `${count} pairs of tint and amount for shadows and highlights, each at once in live view; Sharpness Off, Low, Med and Camera; stock modes and Color Creator are left alone`;
+  },
+  noise: async (n) => {                                     // the photo's own record, filled by the camera at the shutter
+    const o = await open(n), pm = o.prop(0x9481), nf = o.prop(0x9719), rec = (look, v) => o.write(o.u32(CAD) + 64 * look + 24, Buffer.from([v])), CALL = 0x602371f9, s8 = (v) => Buffer.from([v & 255]);
+    const site = o.read(CALL, 7); assert.equal(site[0], 0xdd); assert.equal((CALL + site.readInt32LE(1)) >>> 0, o.sym.nf_get);
+    const ask = () => { const r = parseInt(o.call(o.sym.nf_get, { d0: 0x9719, d1: 0, a0: 0, d2: 0x1234 }).regs.d0); return (r << 24) >> 24; };
+    for (const cam of [-2, -1, 0, 1]) { o.write(nf, s8(cam));
+      o.write(pm, '68'); for (const [v, want] of [[1, -2], [2, -1], [3, 0], [4, cam], [5, cam], [7, cam]]) { o.setWord(0, false, word1({ noise: v })); assert.equal(ask(), want, `setting ${v}, camera ${cam}`); }
+      o.setWord(0); for (const [v, want] of [[0, cam], [1, -1], [2, -2], [3, -2], [5, -2], [6, 0], [7, cam], [255, cam]]) { rec(5, v); assert.equal(ask(), want, `look ${v}, camera ${cam}`); } rec(5, 0);
+      o.setWord(0, false, word1({ noise: 1 })); for (const m of ['02', '09', '01', '7b']) { o.write(pm, m); assert.equal(ask(), cam, `picture mode ${m} is not a look`); }
+      o.write(pm, '68'); o.setWord(0, true, word1({ noise: 1 })); assert.equal(ask(), cam, 'a block that is not ours'); o.write(CAD + 4, '00'); o.setWord(0, false, word1({ noise: 1 })); assert.equal(ask(), cam, 'no LOOKS.BIN'); o.write(CAD + 4, '01'); }
+    /* the whole routine that fills a photo's record; the emulator's own photos use a ready-made one */
+    const R = parseInt(o.call(0x6022e4a7, { d0: 0 }, { frame: [0, 20] }).regs.a0), fill = (m, v) => { o.write(pm, m); o.setWord(0, false, word1({ noise: v })); o.write(R + 18462, '55'); o.call(0x602370a5, { d0: 0 }, { frame: [0xb0, 16], limit: 200000000 }); return o.read(R + 18462, 1).readInt8(0); };
+    o.write(nf, '01'); const got = [fill('68', 1), fill('68', 2), fill('68', 3), fill('68', 4), fill('02', 1)]; assert.deepEqual(got, [-2, -1, 0, 1, 1]); o.close();
+    return 'Off, Low, Std and Camera, and what each look asks for, reach the photo\'s record; stock modes, Color Creator and a camera without LOOKS.BIN keep the camera\'s setting';
+  },
   photo_name: async (n) => {                                // the look's name in a photo's own record, made by the camera's routines
     /* the emulator's own photo files come from the power-on template and never run this per-photo routine: they cannot show it */
     const o = await open(n), pm = o.prop(0x9481), out = [], rec = parseInt(o.call(0x600233df, { d0: 20480 }).regs.a0); o.call(0x6050e74b, {}, { frame: [0, 4] });
@@ -237,10 +356,10 @@ const cases = {
     o.write(CAD + 4, '00'); assert.deepEqual(take(KODACHROME), none, 'LOOKS.BIN not loaded'); o.close(); return out.join(', ');
   },
   play_name: async (n) => {                                 // the look's name on the playback information screen
-    const o = await open(n), PN = o.sym.play_name_state, TEXT = 0x60db8000, F0 = { frame: [0, 0] };
+    const o = await open(n), PN = o.sym.play_name_state, TEXT = 0x60dc0000, F0 = { frame: [0, 0] };
     o.do('s1', 's2', 'wait:1500', 'play', 'wait:1500'); const pn = () => [o.u32(PN), o.u32(PN + 4)], slot = (i) => o.read(PN + 16 + 32 * i, 32).toString('utf16le').replace(/\0.*$/, '');
     /* the camera's tag reader is replaced by one that reads the test's text; the emulator's playback has no EXIF data */
-    const reader = o.read(0x602d2911, 32); o.write(0x602d2911, 'fcd10080db60' + 'f041' + '60' + '00' + 'dff038');
+    const reader = o.read(0x602d2911, 32); o.write(0x602d2911, 'fcd10000dc60' + 'f041' + '60' + '00' + 'dff038');
     const photo = (t) => { o.write(TEXT, Buffer.concat([Buffer.from('ASCII\0\0\0' + t, 'latin1'), Buffer.alloc(140)]).subarray(0, 140)); o.call(o.sym.play_name_read, {}, F0); return o.u32(PN); };
     assert.equal(photo('Caduceus Kodachrome 64'.padEnd(117)), 0xca01); assert.equal(slot(0), 'Kodachrome 64');
     assert.equal(photo(' '.repeat(117)), 0, 'a photo without a look'); assert.equal(photo(''), 0); assert.equal(photo('Caduceus '.padEnd(117)), 0); assert.equal(photo('Caducous Velvia 50'), 0);
@@ -312,7 +431,7 @@ print(json.dumps([[l['name'],l.get('split')] for l in s.STARTER_LOOKS]))`]).stdo
     return 'chosen in the menu for the movie button; live view, menu, playback and information screen are saved as shown; Fn1-3, Delete and L-Fn too, not the arrow buttons';
   },
   shot_rules: async (n) => {                                // a live picture, the viewfinder, and when nothing may be written
-    const o = await open(n, { files: [0, 1, 2, 3, 4, 5, 6].map((i) => `SHOT000${i}.PNG`) }), F0 = { frame: [0, 0] }, st = () => shotState(o), REG = 0x60db8000, IMG = 0xbe47d3c0, LINE = 3840, put = (a, v, size = 4) => { const b = Buffer.alloc(size); b.writeUIntLE(v >>> 0, 0, size); o.write(a, b); };
+    const o = await open(n, { files: [0, 1, 2, 3, 4, 5, 6].map((i) => `SHOT000${i}.PNG`) }), F0 = { frame: [0, 0] }, st = () => shotState(o), REG = 0x60dc0000, IMG = 0xbe47d3c0, LINE = 3840, put = (a, v, size = 4) => { const b = Buffer.alloc(size); b.writeUIntLE(v >>> 0, 0, size); o.write(a, b); };
     /* The emulator has no picture layers and its display registers cannot be written: our code is pointed at a copy of them in memory */
     const from = 0x60db3840, code = o.read(from, 0x1f00); let moved = 0; for (let k = 0; k + 4 <= code.length; k++) { const v = code.readUInt32LE(k); if (v >= 0x9c000030 && v < 0x9c002000) { code.writeUInt32LE(v - 0x9c000000 + REG, k); moved++; } } assert.ok(moved >= 5, `${moved} registers`);
     o.write(REG, Buffer.alloc(0x2000)); for (const at of [0x30, 0x50, 0x54, 0xa4, 0xa8, 0xac, 0xb0, 0xb4, 0xb8, 0x114, 0x118, 0x194, 0x198, 0x2e0, 0x2e4, 0x2e8]) put(REG + at, o.u32(0x9c000000 + at)); o.write(from, code);
@@ -332,7 +451,7 @@ print(json.dumps([[l['name'],l.get('split')] for l in s.STARTER_LOOKS]))`]).stdo
     finder(); { const p = take('viewfinder', 1); assert.deepEqual([p.w, p.h], [1024, 768]); check(p, 1024, 768); }
     put(0xa1c19fb8, 4); none('HDMI', 12); lcd();
     /* movie mode: the button stays the camera's */
-    const TF = 0x60dba000, key = (e) => parseInt(o.call(o.sym.shot_key, { d0: e }, F0).regs.d0); o.write(TF, Buffer.alloc(64)); put(TF + 8, 1); put(0xa1c1c3ec, TF); assert.equal(key(0x0200120a), 0, 'movie mode'); put(0xa1c1c3ec, 0); assert.equal(key(0x0201120a), 1); assert.equal(st().written, seq);
+    const TF = 0x60dc2000, key = (e) => parseInt(o.call(o.sym.shot_key, { d0: e }, F0).regs.d0); o.write(TF, Buffer.alloc(64)); put(TF + 8, 1); put(0xa1c1c3ec, TF); assert.equal(key(0x0200120a), 0, 'movie mode'); put(0xa1c1c3ec, 0); assert.equal(key(0x0201120a), 1); assert.equal(st().written, seq);
     o.do('card:out', 'wait:1500'); { const q = st().written; o.do('rec', 'wait:2000'); assert.deepEqual([st().written, st().result, st().busy], [q, 10, 0], 'no card'); } o.do('card:in', 'wait:3000', 's1', 'wait:500'); take('the card is back', 1);
     put(o.sym.shot_state + 8, 1); none('a USB cable was seen'); o.close();
     return 'picture colors, second layer, viewfinder size, numbering after files already there; nothing with HDMI, without a card, in movie mode or after a USB cable';
@@ -340,21 +459,29 @@ print(json.dumps([[l['name'],l.get('split')] for l in s.STARTER_LOOKS]))`]).stdo
   page: async (n) => {                                      // by key presses
     const o = await open(n); o.setWord(0);
     o.do('s1', 'menu', 'right', 'down*2', 'right', 'down*11'); o.shot('list'); o.do('right', 'wait:200'); o.shot('look');
-    assert.deepEqual(o.lp(), ['Kodachrome 64', 'Look (Off)', 'Look (Off)', 'Look (Red)']); assert.equal(o.word(), 0);
-    const rows = [['Grain', ['Look', 'Off', 'Low', 'Med', 'High']], ['Halation', ['Look', 'Off', 'Low', 'Med', 'High']], ['Halo Color', ['Look', 'Red', 'Amber', 'Warm', 'Blue']]], now = [0, 0, 0];
-    for (const [i, [name, values]] of rows.entries()) {
+    const L = (t) => `Look (${t})`, PLAIN = [L('Off'), L('Off'), L('Red'), L('Off'), L('Off'), L('Off'), L('Off'), L('Off'), L('Camera'), 'Off', L('Camera')];
+    const first = o.lp(); assert.deepEqual([first[0], ...first.slice(1, 5), ...first.slice(9)], ['Kodachrome 64', ...PLAIN.slice(0, 4), ...PLAIN.slice(8)]); assert.equal(o.word(), 0); assert.equal(o.word1(), 0);
+    const now = ROWS.map(() => 0), refresh = () => o.read(CAD + 0x17, 1)[0], stored = () => { const b = {}; ROWS.forEach(([, , k], i) => { if (k) b[k] = now[i]; }); return [now.slice(0, 3).some(Boolean) ? word(...now.slice(0, 3)) : 0, word1(b)]; };
+    for (const [i, [name, values]] of ROWS.entries()) {
       o.do(i & 1 ? 'ok' : 'right', 'wait:200'); assert.deepEqual(o.values(), [name, `${values[0]}*`, ...values.slice(1)], 'the list, the present value marked'); o.shot(name.replace(' ', '_'));
-      for (const v of [1, 2, 3, 4]) { o.do('down', v & 1 ? 'ok' : 'right', 'wait:200'); now[i] = v; assert.deepEqual(o.values(), [name, ...values.map((t, k) => t + (k === v ? '*' : ''))]); assert.equal(o.word(), word(...now)); assert.equal(o.u32(RAM_U + BLOCK + 24), o.word()); }
-      o.do('up', 'ok', 'wait:200'); now[i] = 3; assert.equal(o.word(), word(...now)); o.shot(`${name.replace(' ', '_')}_set`);
-      o.do('menu', 'wait:200'); assert.equal(o.lp()[1 + i], values[3], 'back on the page'); if (i < 2) o.do('down');
+      for (let v = 1; v < values.length; v++) {
+        o.write(CAD + 0x17, '00'); o.do('down', v & 1 ? 'ok' : 'right', 'wait:200'); now[i] = v; assert.deepEqual(o.values(), [name, ...values.map((t, k) => t + (k === v ? '*' : ''))]);
+        assert.deepEqual([o.word(), o.word1()], stored()); assert.deepEqual([o.u32(RAM_U + BLOCK + 24), o.u32(RAM_U + BLOCK + 28)], stored()); assert.equal(refresh(), 8, 'live view is asked to follow');
+      }
+      if (name === 'Border') o.shot('Border_end');
+      o.do('up', 'ok', 'wait:200'); now[i] = values.length - 2; assert.deepEqual([o.word(), o.word1()], stored());
+      o.do('menu', 'wait:200'); assert.equal(o.lp()[1 + i], values.at(-2), 'back on the page'); if (i === 5) o.shot('halfway'); if (i < ROWS.length - 1) o.do('down');
     }
-    o.shot('page'); o.do('menu', 'wait:200', 'down', 'right', 'wait:200'); o.shot('next'); assert.deepEqual(o.lp(), ['CineStill 800T', 'Med', 'Med', 'Warm'], 'one setting for all looks');
-    o.do('right', 'wait:200', 'ok', 'wait:200'); now[0] = 0; assert.equal(o.word(), word(...now), 'back to Look'); o.do('menu', 'wait:200'); assert.deepEqual(o.lp(), ['CineStill 800T', 'Look (Low)', 'Med', 'Warm']);
-    const b = o.read(RAM + BLOCK, 512), z = Buffer.from(b); z.writeUInt32LE(0, 20); assert.equal(b.readUInt32LE(20), zlib.crc32(z) >>> 0, 'block checksum'); assert.equal(b.toString('latin1', 32, 43), 'Helios 44-2'); assert.equal(b.readUInt32LE(64), 5800); assert.equal(b.readUInt16LE(14), 1, 'the lens list stays'); o.close();
-    return 'RIGHT on a look opens its page; RIGHT or OK on Grain, Halation and Halo Color opens the list of values, OK takes one; each is stored next to the lens list';
+    o.shot('page'); const SET = ROWS.map(([, v]) => v.at(-2)); assert.deepEqual(o.lp(), ['Kodachrome 64', ...SET]);
+    o.do('menu', 'wait:200', 'down', 'right', 'wait:200'); o.shot('next'); assert.deepEqual(o.lp(), ['CineStill 800T', ...SET], 'one setting for all looks');
+    o.do('right', 'wait:200', 'ok', 'wait:200'); now[0] = 0; assert.deepEqual([o.word(), o.word1()], stored(), 'back to Look'); o.do('menu', 'wait:200'); assert.deepEqual(o.lp(), ['CineStill 800T', 'Look (Low)', ...SET.slice(1)]);
+    const b = o.read(RAM + BLOCK, 512), z = Buffer.from(b); z.writeUInt32LE(0, 20); assert.equal(b.readUInt32LE(20), zlib.crc32(z) >>> 0, 'block checksum'); assert.equal(b.toString('latin1', 32, 43), 'Helios 44-2'); assert.equal(b.readUInt32LE(64), 5800);
+    /* a word of an earlier build stays; a second word with one wrong bit counts as never set */
+    o.setWord(word(4, 2, 1), false, word1({ glow: 4 }) ^ 1); o.do('menu', 'wait:200', 'right', 'wait:200'); assert.deepEqual(o.lp().slice(1, 5), ['High', 'Low', 'Red', 'Look (Off)']); o.close();
+    return 'RIGHT on a look opens its page of eleven rows; each opens the list of its values, OK takes one; each is stored next to the lens list and survives the others';
   },
   letters: async (n) => {                                   // V5 instead of ART 4
-    const o = await open(n), TABLE = o.u32(0x615f3d14), BLIT = 0x60940748, buf = 0x60db8000;
+    const o = await open(n), TABLE = o.u32(0x615f3d14), BLIT = 0x60940748, buf = 0x60dc0000;
     const sets = [[44, 32, [0x5e3, 0x5e4, 0x5e5, 0x5e6, 0x5e7, 0x5e8, 0x5e9, 0x5ea, 0x5eb, 0x5ec, 0xa41, 0x63e, 0x9f, 0xa0]], [50, 38, [0x238, 0x239, 0x23a, 0x23b, 0x23c, 0x23d, 0x23e, 0x23f, 0x240, 0x241, 0x971, 0x2b0, 0x254, 0x255]],
       [64, 48, [0x227, 0x228, 0x229, 0x22a, 0x22b, 0x22c, 0x22d, 0x22e, 0x22f, 0x230, 0x96e, 0x2b1, 0x7b, 0x7c]], [54, 54, [0x4a4, 0x4a5, 0x4a6, 0x4a7, 0x4a8, 0x4a9, 0x4aa, 0x4ab, 0x4a3, 0x515, 0x93b, 0x6c4, 0x259, 0x25a]]];
     const WANT = ['P4', 'E1', 'G2', 'V5', 'K6', 'C8', 'SG', 'T4', 'HP', 'SO', 'GH', 'TO', 'NN', 'NC'];
@@ -378,7 +505,7 @@ print(json.dumps([[l['name'],l.get('split')] for l in s.STARTER_LOOKS]))`]).stdo
     return 'all 56 ART symbols (menu, live view, large, dial badge) become the look\'s letters; empty places, other symbols, no LOOKS.BIN and missing code keep the stock symbol';
   },
   slots: async (n) => {                                     // every ART slot, on the page's own entry points
-    const o = await open(n), at = 0x60db8000;
+    const o = await open(n), at = 0x60dc0000;
     const choose = (i) => { o.write(at, '00000000'); o.call(o.sym.look_page_choose_cb + 4 * i, { a0: 0, a1: at, d0: at + 2 }, { frame: [0, 0] }); const b = o.read(at, 4); return [b.readUInt16LE(0), b.readUInt16LE(2)]; };
     const names = []; for (let i = 0; i < 14; i++) { assert.deepEqual(choose(i), [14, 0x2a]); names.push(o.lp()[0]); } assert.equal(names[4], 'Kodachrome 64'); assert.equal(new Set(names).size, 14);
     o.write(CAD + 7, '05'); for (let i = 0; i < 14; i++) assert.deepEqual(choose(i), [14, i < 5 ? 0x2a : 9 + i], `slot ${i + 1} of five looks`);
@@ -388,7 +515,7 @@ print(json.dumps([[l['name'],l.get('split')] for l in s.STARTER_LOOKS]))`]).stdo
   refused: async (n) => {                                   // settings memory not as expected
     const o = await open(n, { settings: false }), before = o.read(RAM + BLOCK, 512);
     o.do('s1', 'menu', 'right', 'down*2', 'right', 'down*11', 'right', 'right', 'down', 'ok', 'wait:200'); o.shot('page');
-    assert.deepEqual(o.values(), ['Grain - NOT SAVED', 'Look*', 'Off', 'Low', 'Med', 'High']); assert.ok(o.read(RAM + BLOCK, 512).equals(before)); o.close();
+    assert.deepEqual(o.values(), ['Grain - NOT SAVED', 'Look*', 'Off', 'Low', 'Med', 'High']); assert.equal(o.word1(), before.readUInt32LE(28)); assert.ok(o.read(RAM + BLOCK, 512).equals(before)); o.close();
     return 'nothing is written and the title says NOT SAVED';
   },
   no_file: async (n) => {                                   // without LOOKS.BIN: stock

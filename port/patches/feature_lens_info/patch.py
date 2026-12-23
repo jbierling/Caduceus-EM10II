@@ -224,7 +224,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     keep = ("li_open_cb", "li_sel_cb", "li_edit_cb", "li_field_cb", "li_kb_load_cb", "li_kb_done_cb", "_li_kb_done",
             "li_wheel_open_cb", "li_wheel_draw_cb", "li_wheel_create_cb", "_li_dial",
             "li_exif_hook", "_li_exif", "_db_store", "_db_load", "_put_block",
-            "_li_looks_word", "_li_store_looks_word")
+            "_li_looks_words", "_li_store_looks_words")
     return {
         "name": "feature_lens_info",
         "edits": edits,

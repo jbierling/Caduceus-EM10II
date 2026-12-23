@@ -19,7 +19,7 @@ const TMP = path.join(ROOT, 'tmp/lens_info'), EDITS = path.join(ROOT, 'build/len
 const EMU = path.join(ROOT, 'refs_om_emu/emu');
 const RAM = 0x61b3cac0, RAM_U = 0xa1b3cac0, SHADOW = 0xa1e92c00, SIZE = 0x20000, BLOCK = 0x1c000, LEN = 512;
 const FLAG = 0xa1bf83f4, BANK_PTR = 0x61b5eb10, NOTATION = 0x10021020, KEYS = 0x60d4e860, STATE = 0x60da8000, CODE = [0x60da5000, 0x60da6800];
-const LOADED = 0xa1c18044, SIGN = 0x60da8ffc, EXIF_WRITE = 0x6050e78f, RECORD = 0x618943fc, RECORD_LEN = 20004, SCRATCH = 0x60db8000;   // RECORD: the camera's blank EXIF record
+const LOADED = 0xa1c18044, SIGN = 0x60da8ffc, EXIF_WRITE = 0x6050e78f, RECORD = 0x618943fc, RECORD_LEN = 20004, SCRATCH = 0x60dc0000;   // RECORD: the camera's blank EXIF record
 const T = 36, UI = STATE, VARS = STATE + T * 27, DB = VARS + 20, WHEEL = DB + LEN;   // struct ui, then cur, field, confirm, stores, refused, block, number screen
 const h = (x) => '0x' + (x >>> 0).toString(16);
 const run = (cmd, args) => spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8' });
@@ -307,7 +307,7 @@ const cases = {
   },
   section: async (n) => {                                     // what the camera's loader will copy
     const o = await open(n, { stage: false }); const r = o.ok('call:0x6004200d:d0=4'); const d0 = Number((r.result ?? r.call ?? r).regs?.d0 ?? r.d0);
-    assert.equal(d0 >>> 0, 0x60db6800, JSON.stringify(r).slice(0, 300)); o.close();
+    assert.equal(d0 >>> 0, 0x60dba000, JSON.stringify(r).slice(0, 300)); o.close();
     return 'section 4\'s end, which the camera\'s loader asks for, now includes the new code';
   },
 };

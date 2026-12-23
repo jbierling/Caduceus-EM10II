@@ -9,14 +9,14 @@ STOCK_END, END_IMM = 0x60DA5000, 0x60042049
 SIGN = 0x534E454C
 REGIONS = {
     "feature_lens_info": (0x60DA5000, 0x60DA9000),
-    "feature_still_fx": (0x60DA9000, 0x60DAC000),
-    "feature_look_page": (0x60DAC000, 0x60DAE000),
+    "feature_still_fx": (0x60DA9000, 0x60DAE000),
     "feature_caduceus": (0x60DAE000, 0x60DAE800),
     "feature_look_icon": (0x60DAE800, 0x60DB2000),
     "feature_play_name": (0x60DB2000, 0x60DB2800),
     "feature_split": (0x60DB2800, 0x60DB3800),
     "feature_screenshot": (0x60DB3800, 0x60DB6800),
     "feature_lens_corr": (0x60DB6800, 0x60DB8000),
+    "feature_look_page": (0x60DB8000, 0x60DBA000),
 }
 
 

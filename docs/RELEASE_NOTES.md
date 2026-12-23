@@ -1,5 +1,45 @@
 # Release notes: Caduceus for the OM-D E-M10 Mark II
 
+## v0.3.0 (2026-12-23)
+
+For the Olympus OM-D E-M10 Mark II with firmware 1.4 only. Setup > Firmware shows `CadOS 0.3.0`. Still experimental: prepare a second card with the original firmware first ([INSTALL.md](INSTALL.md)).
+
+### New since v0.2.0
+
+- **Eight more settings for looks** (Picture Mode, press right on a look): Glow, Shadow Tint, Shadow Amount, Highlight Tint, Highlight Amount, Sharpness, Border and Noise Filter.
+- **Glow and clarity stored in a look** are applied in photos, for looks in ART places.
+- **Lens correction button:** turns the camera's distortion and color fringe correction off and on. A yellow sign in live view shows when it is off.
+- Noise Filter on *Look* uses less noise reduction for looks that ask for it, mostly the ones with grain.
+
+### Fixed since v0.2.0
+
+- **Photos with grain or halation may make the camera restart.** The firmware emptied the processor's cache without holding off interrupts. A test build with the same fault restarted a camera when Glow was on; after this and other changes it no longer did. **If you use v0.2.0, update.**
+- Effects that take longer than about 8 seconds are dropped and the photo is saved without them.
+
+### What was checked
+
+**On one E-M10 Mark II.** The last row was checked with this release, the others with test builds.
+
+| Checked on the camera | Result |
+| --- | --- |
+| Lens correction button in live view, and its sign | Works |
+| Photos with Velvia 50 and one effect: Border White +3, Grain Low, Glow Bloom | Saved, no restart |
+| Photo with Glow, v0.3.0 | The glow can be seen; saving takes about 6 seconds |
+
+Not reported: how border and grain look in a photo.
+
+**Only in the emulator so far:** the tints and amounts, Sharpness, Noise Filter, Halation, the other values of Glow and Border, lens correction in photos and movies, and what is listed for v0.2.0 below.
+
+### Known limits
+
+- Photos with Glow together with grain or halation may pass the limit of about 8 seconds and be saved without the effects. This has not been tried on a camera.
+- White balance shifts and a border stored in a look are not applied.
+- The settings are the same for all looks, and work for looks in ART places only, not for Color Creator.
+- Grain, halation, glow and border show in the saved JPEG only, not in live view or in the review picture right after the shot. Bursts, brackets and raw files get none.
+- The other limits of v0.2.0 still apply.
+
+The files are the same as for v0.2.0, and `LOOKS.BIN` has not changed.
+
 ## v0.2.0 (2026-12-22)
 
 For the Olympus OM-D E-M10 Mark II with firmware 1.4 only. Setup > Firmware shows `CadOS 0.2.0`.

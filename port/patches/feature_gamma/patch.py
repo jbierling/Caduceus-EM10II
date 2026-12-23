@@ -15,7 +15,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         raise RuntimeError("feature_gamma requires feature_caduceus (missing resolve_look symbol)")
 
     alloc = helpers["boot1_alloc"]
-    code_at = alloc.allocate("gamma_code", 512, align=4)
+    code_at = alloc.allocate("gamma_code", 256, align=4)
     ro_at = alloc.allocate("gamma_ro", 128, align=4)
 
     syms = {
@@ -28,7 +28,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     s_path = Path(__file__).resolve().parent / "gamma.s"
     secs, out_syms = helpers["assemble_multi_asm"](
         s_path.read_text(),
-        regions={".text": (code_at, code_at + 512), ".rodata": (ro_at, ro_at + 128)},
+        regions={".text": (code_at, code_at + 256), ".rodata": (ro_at, ro_at + 128)},
         syms=syms,
         audit=False,
     )

@@ -84,7 +84,7 @@ The stock menu code draws everything from tables. The module supplies new tables
 
 ## 4. Place in the firmware
 
-Code at `0x60da5000`, tables at `0x60da6800`, working memory at `0x60da8000`, end `0x60da9000`. This is the unused gap after section 4. The end of section 4 that `section_end` returns (`0x60042049`, stock `0x60da5000`) is raised to the last part built in (`port/scripts/sec4_ext.py`; `0x60db6800` in v0.2.0), so the camera's loader copies it from flash with the rest. Bytes 24..27 of the stored block belong to the looks' settings page ([look_grain.md](look_grain.md)).
+Code at `0x60da5000`, tables at `0x60da6800`, working memory at `0x60da8000`, end `0x60da9000`. This is the unused gap after section 4. The end of section 4 that `section_end` returns (`0x60042049`, stock `0x60da5000`) is raised to the last part built in (`port/scripts/sec4_ext.py`; `0x60db6800` in v0.2.0), so the camera's loader copies it from flash with the rest. Bytes 24..31 of the stored block belong to the looks' settings page ([look_grain.md](look_grain.md)).
 
 - The loader takes the length from `section_end`, and the flash image is laid out in one piece, gap included [S].
 - **The camera loads the longer section** [C, 2026-12-22: the lens list, which lives there, works]. The emulator loads the whole firmware at once, so it cannot show that the camera's loader does it; it only shows that `section_end` returns the new value [E].

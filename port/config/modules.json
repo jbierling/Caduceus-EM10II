@@ -103,7 +103,7 @@
       "notes": "Swaps R/B coefficients in CCM + WB base via Delete or customizable button function (val 2357)."
     },
     "feature_sharp_off": {
-      "title": "True-zero sharpness floor override",
+      "title": "Sharpness of a look",
       "phase": 3,
       "tier": "feature",
       "depends_on": ["feature_caduceus"],
@@ -111,7 +111,18 @@
       "sections": [0, 3],
       "estimated_bytes": 384,
       "status": "emulator-only",
-      "notes": "Disables/overrides minimum sharpening floor when look requests sharp_off."
+      "notes": "The look settings page's Sharpness, or the look's own sharpness-off flag."
+    },
+    "feature_nf_look": {
+      "title": "Noise Filter for photos taken with a look",
+      "phase": 3,
+      "tier": "feature",
+      "depends_on": ["feature_caduceus"],
+      "conflicts": [],
+      "sections": [0, 2],
+      "estimated_bytes": 128,
+      "status": "emulator-only",
+      "notes": "Shot record read of the Noise Filter setting: the look settings page's choice, or the look's byte 24."
     },
     "feature_aspect_pano": {
       "title": "XPan / 21:9 aspect ratio crop + LV guide",
@@ -188,7 +199,7 @@
       "sections": [3, 4],
       "estimated_bytes": 4096,
       "status": "emulator-only",
-      "notes": "Bends the camera's red, green and blue tone curves. Live view and photos. Looks without split toning and everything without LOOKS.BIN keep the stock curves."
+      "notes": "Bends the camera's red, green and blue tone curves. Live view and photos. Looks without split toning and everything without LOOKS.BIN keep the stock curves. The look settings page can choose other colors and strengths."
     },
     "feature_play_name": {
       "title": "The look's name on the playback information screen",
@@ -202,7 +213,7 @@
       "notes": "Reads the name this firmware wrote into the photo (UserComment). Photos only; movies keep the stock text."
     },
     "feature_still_fx": {
-      "title": "Film grain in photos taken with a look",
+      "title": "Glow, halation, film grain and border in photos taken with a look",
       "phase": 3,
       "tier": "feature",
       "depends_on": ["feature_caduceus"],
@@ -210,7 +221,7 @@
       "sections": [0, 3, 4],
       "estimated_bytes": 3072,
       "status": "emulator-only",
-      "notes": "Sends photos of looks with grain down the stock two-pass (e-Portrait) route and adds the grain between the passes; any doubt means a stock photo. See port/docs/look_grain.md."
+      "notes": "Sends photos that get an effect down the stock two-pass (e-Portrait) route and adds the effects between the passes; any doubt means a stock photo. See port/docs/look_grain.md."
     },
     "feature_panapring": {
       "title": "Panasonic lens aperture-ring support (SSC polling + Av override)",
@@ -246,7 +257,7 @@
       "notes": "Recovery build only, alone on stock firmware. Discards the user's camera settings at every start. Needs a camera that can still reach its updater. See port/docs/internal_storage.md."
     },
     "feature_look_page": {
-      "title": "Settings page of a look, with Grain",
+      "title": "Settings page of a look, eleven settings",
       "phase": 3,
       "tier": "ux",
       "depends_on": ["feature_caduceus", "feature_lens_info", "feature_still_fx"],
@@ -254,7 +265,7 @@
       "sections": [4],
       "estimated_bytes": 8192,
       "status": "emulator-only",
-      "notes": "RIGHT on a look in Picture Mode opens a page of our own instead of the ART filter's. Keeps its setting in the lens list's block. In the release (target lens_info). See port/docs/look_grain.md."
+      "notes": "RIGHT on a look in Picture Mode opens a page of our own instead of the ART filter's. Keeps its settings in the lens list's block. In the release (target lens_info). See port/docs/look_grain.md."
     },
     "feature_lens_info": {
       "title": "Lens Info. Settings: stored list of lenses without electronic contacts",

@@ -10,6 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 import sec4_ext  # noqa: E402
+import settings_map  # noqa: E402
 import sector_curves  # noqa: E402
 
 CAD_STATE_UNCACHED = 0xA005FF80
@@ -73,7 +74,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     if film_entry not in ("art-mode", "color-wheel", "both"):
         raise RuntimeError(f"Unknown film_entry {film_entry!r}")
 
-    code_at = alloc.allocate("caduceus_code", 1728, align=4)
+    code_at = alloc.allocate("caduceus_code", 1760, align=4)
     early_at = alloc.allocate("caduceus_early", 384, align=4)
     ro_at = alloc.allocate("caduceus_ro", 256, align=4)
     curves, curve_at = sector_curves.curves()
@@ -104,6 +105,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "E120_PROP_PICMODE": 0x9481,
         "E120_PROP_CC_HUE": 0xDDD1,
         "E120_PROP_ART_BKT": PROP_ART_BKT,
+        "E120_SETTINGS": settings_map.RAM_U + settings_map.BLOCK,      # the lens list's block, magic "CADLENS1"
+        "E120_SETTINGS_MAGIC0": 0x4C444143,
+        "E120_SETTINGS_MAGIC1": 0x31534E45,
         "E120_SHOT_CB": SHOT_CB,
         "E120_SV_READ": SV_READ,
         "E120_LV_BULK": LV_BULK,
@@ -116,7 +120,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         src = src.replace(name, ",".join(map(str, vals)))
     secs, out_syms = helpers["assemble_multi_asm"](
         src,
-        regions={".text": (code_at, code_at + 1728), ".early": (early_at, early_at + 384), ".rodata": (ro_at, ro_at + 256)},
+        regions={".text": (code_at, code_at + 1760), ".early": (early_at, early_at + 384), ".rodata": (ro_at, ro_at + 256)},
         syms=syms,
         audit=False,
     )

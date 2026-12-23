@@ -1,4 +1,4 @@
-# User guide (v0.2.0)
+# User guide (v0.3.0)
 
 Which parts have been checked on a real camera is listed in [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
@@ -6,8 +6,8 @@ Which parts have been checked on a real camera is listed in [RELEASE_NOTES.md](R
 
 Looks come from `EM10MOD/LOOKS.BIN` on the card. There are two ways to choose one:
 
-- **ART:** the 14 ART places in Picture Mode hold the first 14 looks. They have the look's name and two letters in place of the ART symbol. Color, split toning, grain and halation are applied.
-- **Color Creator:** Hue 0 to 29 hold the first 30 looks: Hue 0 is Portra 400. No grain or halation.
+- **ART:** the 14 ART places in Picture Mode hold the first 14 looks. They have the look's name and two letters in place of the ART symbol. Color, split toning, grain, halation, glow and clarity are applied.
+- **Color Creator:** Hue 0 to 29 hold the first 30 looks: Hue 0 is Portra 400. No grain, halation, glow or clarity.
 
 | Place | Look | Place | Look |
 | ---: | --- | ---: | --- |
@@ -21,9 +21,9 @@ Looks come from `EM10MOD/LOOKS.BIN` on the card. There are two ways to choose on
 
 The other 18 starter looks: Faded Film, Silver Fade, Cross Process, Bleach Bypass, Infrared, Cyanotype, Sepia, Lomochrome, Glow Only, Halo Red, Clarity Pop, Sunset Glow, Rose Gold, Graphite, Duotone Teal, HSL Shift (Color Creator, Hue 14 to 29, in this order), and Vintage Chrome and Prism, which cannot be selected because there is no place 31 or 32.
 
-*Infrared* also swaps red and blue, for cameras converted to infrared. A look's glow, clarity and border are not applied yet, so looks such as Glow Only and Clarity Pop show little or no effect.
+*Infrared* also swaps red and blue, for cameras converted to infrared. Glow Only and Clarity Pop show little or no effect, because Color Creator applies no glow or clarity.
 
-### Grain, Halation and Halo Color
+### The settings page
 
 Shooting Menu 1 > Picture Mode, press **right** on a look. Press right or OK on a row to open its values. `*` marks the present one; OK takes the selected one; MENU goes back.
 
@@ -34,6 +34,24 @@ Shooting Menu 1 > Picture Mode, press **right** on a look. Press right or OK on 
 | Halo Color | Look, Red, Amber, Warm, Blue |
 
 *Look* uses what the look itself asks for. The settings are the same for all looks and stay when the camera is off. You see the effect in the saved JPEG, not in live view. Black-and-white looks get a halo without color. Bursts and brackets are taken without grain and halation.
+
+**New in 0.3.0:** eight more rows.
+
+| Row | Values | Seen in |
+| --- | --- | --- |
+| Glow | Look, Off, Bloom, Bloom+, Clarity | photos |
+| Shadow Tint, Highlight Tint | Look, Off, Orange, Green, Blue | live view and photos |
+| Shadow Amount, Highlight Amount | Look, Off, Low, Med, High | live view and photos |
+| Sharpness | Look, Off, Low, Med, Camera | live view and photos |
+| Border | Off, White +1 to +5, Black -1 to -5 | photos |
+| Noise Filter | Look, Off, Low, Std, Camera | photos |
+
+- *Camera* uses the camera's own setting.
+- **Tint and Amount** work together: a tint without an amount keeps the look's strength, or is medium if the look has none. An amount without a tint keeps the look's color, and does nothing if the look has no color. Off in either one turns it off.
+- **Border** covers the edges of the photo (1.5 to 7.5 percent of the short side); the photo keeps its size.
+- **Noise Filter** on *Look*: many looks ask for less noise reduction than the camera's Standard, mostly the ones with grain.
+- **Saving takes longer** with grain, halation, glow or border. A photo with glow takes about 6 seconds. If the effects take more than about 8 seconds, the photo is saved without them; that may happen when glow is combined with grain or halation.
+- Glow and Border, like grain, are left out of bursts, brackets and raw files. All eight are for looks in ART places, not for Color Creator.
 
 ### Look name in photos
 
@@ -48,6 +66,10 @@ Custom Menu A, last row. For lenses without electronic contacts.
 - To empty a place, press OK twice on Delete.
 
 The camera cannot tell which manual lens is mounted, so remember to change the mark. An electronic lens always keeps its own data. Switch the camera off normally after a change: the list is written to memory then.
+
+## Lens correction
+
+Custom Menu B > Button Function: set a button to **Lens Corr. (On)**. Each press while shooting turns the camera's distortion and color fringe correction off or on again, for every lens. While it is off, live view shows a yellow **LENS CORR OFF**. The sign is never in a photo. The correction is on again at every start. Raw files keep the lens's correction data.
 
 ## Screenshots
 

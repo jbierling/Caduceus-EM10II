@@ -26,8 +26,7 @@ struct block {
 	u16 version, size;
 	u16 count, selected;		/* selected: 1..count, 0 = none */
 	u32 serial, crc;		/* crc: CRC-32 of the whole block with this word 0 */
-	u32 looks;			/* the look settings page's word (feature_look_page): 0 = never set */
-	u32 spare;
+	u32 looks[2];			/* the look settings page's words (feature_still_fx/look_settings.h): 0 = never set */
 	struct lens lens[LENSES];
 };
 
@@ -206,18 +205,19 @@ static void db_store(void)
 		S.stores++;
 }
 
-/* The look settings page keeps its word in the same block, so that there is only one writer. */
-u32 li_looks_word(void)
+/* The look settings page keeps its two words in the same block, so that there is only one writer. */
+const u32 *li_looks_words(void)
 {
 	db_load();
 	return S.db.looks;
 }
 
 /* 0 = stored, else why not */
-u32 li_store_looks_word(u32 w)
+u32 li_store_looks_words(u32 w0, u32 w1)
 {
 	db_load();
-	S.db.looks = w;
+	S.db.looks[0] = w0;
+	S.db.looks[1] = w1;
 	db_store();
 	return S.refused;
 }

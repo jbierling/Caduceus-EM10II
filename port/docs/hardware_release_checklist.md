@@ -1,6 +1,6 @@
-# Caduceus-EM10II Hardware Release Checklist (`E120`, v0.2.0)
+# Caduceus-EM10II Hardware Release Checklist (`E120`, v0.3.0)
 
-> **Verification Status:** `emulator-only` — gates A, B and C are **not complete**. Single points have been seen on a camera: see the v0.2.0 section of the log. Do NOT mark any release `camera-tested` until every gate below has a real hardware log entry in [phase4_hardware.md](test_logs/phase4_hardware.md).
+> **Verification Status:** `emulator-only` — gates A, B and C are **not complete**. Single points have been seen on a camera: see the log. Do NOT mark any release `camera-tested` until every gate below has a real hardware log entry in [phase4_hardware.md](test_logs/phase4_hardware.md).
 
 ---
 
@@ -11,19 +11,19 @@
    - Do **not** flash `E1209999.BIN` on any other body (`E140`, `E107`, `E134`, etc.).
 2. **Verify release hashes & OE container locally:**
    ```bash
-   python3 port/scripts/stage_sdcard.py --dist dist/v0.2.0 --verify-only
-   (cd dist/v0.2.0 && shasum -a 256 -c SHA256SUMS.txt)
+   python3 port/scripts/stage_sdcard.py --dist dist/v0.3.0 --verify-only
+   (cd dist/v0.3.0 && shasum -a 256 -c SHA256SUMS.txt)
    ```
    - The expected checksums are in `SHA256SUMS.txt` of the release and in [phase4_hardware.md](test_logs/phase4_hardware.md).
 3. **Prepare TWO separate FAT32 SD cards FIRST:**
    - **Card R (Stock Restore Card — Mandatory Backup):**
      ```bash
-     python3 port/scripts/stage_sdcard.py --dist dist/v0.2.0 --stage-restore --sd-root /Volumes/<RESTORE_SD>
+     python3 port/scripts/stage_sdcard.py --dist dist/v0.3.0 --stage-restore --sd-root /Volumes/<RESTORE_SD>
      ```
      Label it clearly (`E120 STOCK 1.4 RESTORE`). Verify `DCOLYMP/E1209999.BIN` on Card R matches `ff9d302318ecf6e06c0b31c181fc6a185e93623e819749db31cec7977fa92052`.
    - **Card F (Caduceus Flash & Runtime Card):**
      ```bash
-     python3 port/scripts/stage_sdcard.py --dist dist/v0.2.0 --sd-root /Volumes/<FLASH_SD> --confirm-restore-card-ready
+     python3 port/scripts/stage_sdcard.py --dist dist/v0.3.0 --sd-root /Volumes/<FLASH_SD> --confirm-restore-card-ready
      ```
      Verify `DCOLYMP/E1209999.BIN` and `EM10MOD/LOOKS.BIN` on Card F match `SHA256SUMS.txt`.
 4. **Power & battery discipline:**
@@ -53,7 +53,7 @@ If anything misbehaves after flashing:
 ### Gate A — Safety & Core Boot (`PENDING`)
 
 - [ ] **Power-on & viewfinder live view:** Camera boots cleanly in P/A/S/M and AUTO within normal boot time; EVF and rear LCD display live view with zero artifacts.
-- [ ] **Version banner (`Setup -> Firmware`):** Body line displays `CadOS : 0.2.0` cleanly without truncation or UI corruption.
+- [ ] **Version banner (`Setup -> Firmware`):** Body line displays `CadOS : 0.3.0` cleanly without truncation or UI corruption.
 - [ ] **No-card safety boot:** Boot camera **without an SD card**; confirm clean boot, normal shutter capture, and zero hang/crash.
 - [ ] **SD loader diagnostics (`EM10MOD/DEBUG.TXT`):** Boot with **Card F** containing `EM10MOD/LOOKS.BIN`; confirm `EM10MOD/DEBUG.TXT` (or `CRASH.BIN` check) shows successful `LOOKS.BIN` `EP7B` v4 load (`count=32`) and clean idle behavior.
 - [ ] **Recovery test:** Flash **Card R** via `OK + Power`, verify `Setup -> Firmware` returns cleanly to stock `1.4`, then re-flash **Card F**.

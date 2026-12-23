@@ -15,7 +15,9 @@ Upstream credits:
   Caduceus architecture, Control Panel, LOOKS.BIN v3/v4 format, and the
   constants of the 12-sector colour curves (port/scripts/sector_curves.py).
 - hessius/Caduceus-EM10IV (Apache-2.0):
-  the port this one follows: lens list, look names, look letters, halation.
+  the port this one follows: lens list, look names, look letters, halation,
+  and the values and strengths of the look settings (glow, tints, sharpness,
+  border, noise filter).
 - atx/fenykl (MIT, Copyright (c) 2026 Josef Gajdusek):
   E-M10 II research; the photo processing route of
   port/patches/feature_still_fx; the screen capture of

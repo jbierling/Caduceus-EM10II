@@ -836,27 +836,31 @@ _db_load:
 .L131:
 	ret [d2,d3],24
 	.size	_db_load, .-_db_load
-	.global _li_looks_word
-	.type	_li_looks_word, @function
-_li_looks_word:
+	.global _li_looks_words
+	.type	_li_looks_words, @function
+_li_looks_words:
 	add -12,sp
 	call _db_load,[],0
-	mov (_S+1016),d0
+	mov _S+1016,d0
+	mov d0,a0
 	ret [],12
-	.size	_li_looks_word, .-_li_looks_word
-	.global _li_store_looks_word
-	.type	_li_store_looks_word, @function
-_li_store_looks_word:
+	.size	_li_looks_words, .-_li_looks_words
+	.global _li_store_looks_words
+	.type	_li_store_looks_words, @function
+_li_store_looks_words:
 	movm [a2],(sp)
-	add -16,sp
-	mov d0,(12,sp)
+	add -20,sp
+	mov d0,(16,sp)
+	mov d1,(12,sp)
 	call _db_load,[],0
-	mov (12,sp),d0
+	mov (16,sp),d0
 	mov d0,(_S+1016)
+	mov (12,sp),d1
+	mov d1,(_S+1020)
 	call _db_store,[],0
 	mov (_S+988),d0
-	ret [a2],20
-	.size	_li_store_looks_word, .-_li_store_looks_word
+	ret [a2],24
+	.size	_li_store_looks_words, .-_li_store_looks_words
 	.global _li_open
 	.type	_li_open, @function
 _li_open:

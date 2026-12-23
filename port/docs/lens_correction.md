@@ -1,6 +1,6 @@
 # Lens Correction button function (`feature_lens_corr`)
 
-Status: switching the correction on and off in live view with the button works on the camera (user, 2026-12-23, test build 2, DJI 15mm F1.7), and the sign was seen there (user, 2026-12-23, test build 3). Everything else, with photos, movies and the menu text, is **emulator-only**. Build target `lens_corr` (the release plus this); not in a release yet.
+Status: switching the correction on and off in live view with the button works on the camera (user, 2026-12-23, test build 2, DJI 15mm F1.7), and the sign was seen there (user, 2026-12-23, test build 3). Everything else, with photos, movies and the menu text, is **emulator-only**. Build target `lens_corr`, in v0.3.0.
 
 Custom Menu B > Button Function > a button > **Lens Corr. (On)** (after IR Swap). Each press in the shooting screen turns the corrections off or on again, for every lens. They are on at every start.
 

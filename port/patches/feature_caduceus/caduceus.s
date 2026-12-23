@@ -16,6 +16,7 @@
 .equ ST_APPLY,      0x08
 .equ ST_SLOT,       0x11
 .equ ST_FLAGS,      0x12
+.equ ST_REFRESH,    0x17    /* number of rebuilds that feature_look_page asked for */
 .equ ST_MAGIC,      0x1C
 .equ ST_NAME,       0x20
 
@@ -67,6 +68,7 @@
 .global cad_lv_hook
 .global cad_sync_look
 .global cad_lut_fresh
+.global cad_look_word
 
 _start:
 /* Hook @ 0x604BA7B2: call dev_stage1_ccm,[d2,d3,a2,a3],84 */
@@ -146,6 +148,35 @@ lk_none:
 .endif
     clr  d0
     ret  [d2,d3],12
+
+/* cad_look_word() -> d0 = word 1 of the look settings page (feature_still_fx/look_settings.h), 0 = never set or not valid.
+ * Frame [d2],8 */
+cad_look_word:
+    mov  (E120_SETTINGS),d0
+    cmp  E120_SETTINGS_MAGIC0,d0
+    bne  1f
+    mov  (E120_SETTINGS + 4),d0
+    cmp  E120_SETTINGS_MAGIC1,d0
+    bne  1f
+    mov  (E120_SETTINGS + 28),d2
+    mov  d2,d0
+    and  0x01ffffff,d0
+    mov  d0,d1
+    lsr  7,d1
+    xor  d1,d0
+    mov  d0,d1
+    lsr  14,d1
+    xor  d1,d0
+    and  0x7f,d0
+    mov  d2,d1
+    lsr  25,d1
+    cmp  d0,d1
+    bne  1f
+    mov  d2,d0
+    ret  [d2],8
+1:
+    clr  d0
+    ret  [d2],8
 
 /* Drop-in for `call prop_getter,[d2,d3],12` with d0 = 0x9481 */
 cad_pm_get:
@@ -425,7 +456,14 @@ cad_sync_look:
     mov  (12,a0),a1
     movbu (OUT_LOOK,a1),d0
     cmp  d1,d0
+    bne  2f
+    mov  E120_CAD_STATE,a2       /* the settings page asks for some rebuilds after a change */
+    movbu (ST_REFRESH,a2),d0
+    cmp  0,d0
     beq  sy_ret
+    add  -1,d0
+    movbu d0,(ST_REFRESH,a2)
+2:
     movbu d1,(OUT_LOOK,a1)
     mov  (56,a0),d0
     or   2,d0

@@ -22,7 +22,7 @@ go_choose:
 .global lp_open_cb
 lp_open_cb:
 .set n,0
-.rept 3
+.rept 11
     mov  n,d0
     bra  go_open
 .set n,n+1
@@ -36,7 +36,7 @@ go_open:
 .global lp_pick_cb
 lp_pick_cb:
 .set n,0
-.rept 5
+.rept 11
     mov  n,d0
     bra  go_pick
 .set n,n+1

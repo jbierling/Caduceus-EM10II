@@ -352,22 +352,22 @@ TARGETS = {
     "caduceus_both_full_ux": [
         "safety_step3_text", "feature_sd_loader", "feature_caduceus",
         "feature_gamma", "feature_split", "feature_art_ux_gpi", "feature_look_icon", "feature_exif_name", "feature_play_name",
-        "feature_ir_swap", "feature_custom_buttons", "feature_screenshot", "feature_sharp_off",
+        "feature_ir_swap", "feature_custom_buttons", "feature_screenshot", "feature_sharp_off", "feature_nf_look",
         "feature_aspect_pano", "feature_video_rot", "feature_still_fx",
         "feature_crash_log", "feature_panapring",
     ],
 }
-# the release: all of that, the lens list in Custom Menu A and the looks' settings page (which keeps its setting in the lens
+# all of that, the lens list in Custom Menu A and the looks' settings page (which keeps its setting in the lens
 # list's block)
 TARGETS["lens_info"] = [*TARGETS["caduceus_both_full_ux"], "feature_lens_info", "feature_look_page"]
-# the release plus the button function that turns lens corrections off; it goes before feature_ir_swap, which needs its state byte
+# the release: that plus the button function that turns lens corrections off; it goes before feature_ir_swap, which needs its state byte
 TARGETS["lens_corr"] = [m for n in TARGETS["lens_info"]
                         for m in (("feature_lens_corr", n) if n == "feature_ir_swap" else (n,))]
-RELEASE_TARGET = "lens_info"
+RELEASE_TARGET = "lens_corr"
 RELEASE_DOCS = ("RELEASE_NOTES.md", "INSTALL.md", "USER_GUIDE.md")
 STATUS_TEXT = ("emulator-tested; partly checked on one camera with nearly identical test builds "
                "(docs/RELEASE_NOTES.md lists what)")
-FW_VERSION = "0.2.0"                       # shown on Setup -> Firmware; --release refuses any other tag
+FW_VERSION = "0.3.0"                       # shown on Setup -> Firmware; --release refuses any other tag
 
 # Not in TARGETS, so --package-all never ships it: the recovery build (stock plus one change) that resets the camera's
 # settings at every start.

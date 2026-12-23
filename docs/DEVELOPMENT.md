@@ -27,20 +27,21 @@ python3 port/scripts/fw.py info
 python3 port/scripts/fw.py space
 
 # Build an edit list from the sources
-python3 port/scripts/build_em10ii.py --module lens_info --emit-edits
+python3 port/scripts/build_em10ii.py --module lens_corr --emit-edits
 
 # Rebuild a release from its recipe, without the toolchain
-python3 port/scripts/build_em10ii.py --from-edits port/releases/v0.2.0/edits.json --dist dist/v0.2.0
+python3 port/scripts/build_em10ii.py --from-edits port/releases/v0.3.0/edits.json --dist dist/v0.3.0
 
 # Build and audit all targets, and write port/docs/test_logs/binary_audit.md
 python3 port/scripts/build_em10ii.py --package-all
 
 # Check a release folder
-python3 port/scripts/stage_sdcard.py --dist dist/v0.2.0 --verify-only
+python3 port/scripts/stage_sdcard.py --dist dist/v0.3.0 --verify-only
 
 # Emulator tests
 node port/scripts/test_em10ii_emu.mjs
 node port/scripts/test_lens_info_emu.mjs
+node port/scripts/test_lens_corr_emu.mjs
 node port/scripts/test_look_grain_emu.mjs
 ```
 
@@ -52,4 +53,4 @@ Raise `FW_VERSION` in `build_em10ii.py`, update [RELEASE_NOTES.md](RELEASE_NOTES
 python3 port/scripts/build_em10ii.py --release vX.Y.Z
 ```
 
-This writes `dist/vX.Y.Z/` (not committed) and `port/releases/vX.Y.Z/`. It needs the toolchain.
+This writes `dist/vX.Y.Z/` (not committed) and `port/releases/vX.Y.Z/`. It needs the toolchain. Then add the new hook sites to `release_sites` in `port/config/e120.json` and check that `--from-edits` builds the same file.

@@ -21,8 +21,8 @@ Mark II.
 > firmware 1.4 only**. Never install it on any other camera.
 
 > [!NOTE]
-> **Version 0.2.0 is experimental.** It runs on one real camera, where its main features have been tried.
-> Much of the rest has only run in an emulator. See [what was checked](docs/RELEASE_NOTES.md#what-was-checked).
+> **Version 0.3.0 is experimental.** It runs on one real camera, where its main features have been tried, some of them
+> with earlier versions and test builds. Much of the rest has only run in an emulator. See [what was checked](docs/RELEASE_NOTES.md#what-was-checked).
 
 ## Why?
 
@@ -35,7 +35,8 @@ you make your own. It also adds a few things that owners of old manual lenses wi
 - **30 looks to choose from**, under their own names: Portra 400, Ektar 100, Velvia 50, Kodachrome 64,
   CineStill 800T, Tri-X 400, HP5 Plus, Teal & Orange, Cyanotype and more. The first 14 are in the Art Filter
   places; all 30 are in Color Creator.
-- **Fine-tuning on the camera:** film grain, halation (the red glow around bright lights) and the halo's colour.
+- **Fine-tuning on the camera:** film grain, halation (the red glow around bright lights) and the halo's colour. New in
+  0.3.0: glow and clarity, shadow and highlight tints, sharpness, a white or black border, and noise filter.
 - **Split toning:** separate colour tints for shadows and highlights, in the looks that use it.
 - **Look names in your photos:** the look's name is saved in the photo's EXIF data and shown on the camera's
   playback information screen.
@@ -45,7 +46,7 @@ you make your own. It also adds a few things that owners of old manual lenses wi
 - **A job for the Delete button:** give it a function of its own while you are shooting.
 - **65:24 and 21:9 photo formats:** ultra-wide aspect ratios.
 - **Working aperture ring** on Panasonic lenses that have one.
-- **Lens correction button** *(new, not in version 0.2.0 yet)*: turn the camera's distortion and color fringe
+- **Lens correction button** *(new in 0.3.0)*: turn the camera's distortion and color fringe
   correction off and on again, for every lens. A sign on the screen shows when it is off.
 - **IR swap:** a button function that swaps red and blue, for infrared-converted cameras.
 - **Your own looks:** design them in your web browser with the
@@ -86,29 +87,29 @@ The next step checks this file and refuses anything other than the official vers
 ### 3. Build your update
 
 ```bash
-python3 port/scripts/build_em10ii.py --from-edits port/releases/v0.2.0/edits.json --dist dist/v0.2.0
+python3 port/scripts/build_em10ii.py --from-edits port/releases/v0.3.0/edits.json --dist dist/v0.3.0
 ```
 
 This takes a minute or so and needs nothing but Python. On Windows, use `python` instead of `python3`.
 
-Your files are now in `dist/v0.2.0/`. The last line printed should end with this checksum:
+Your files are now in `dist/v0.3.0/`. The last line printed should end with this checksum:
 
 ```text
-sha256=09252d43174c1f9fa41ec783b2b358c43b193d2624cc356653eafe77361d7d52
+sha256=0160ca461a9d6cccbbe785164859f40fea7054ba53e6d2de98c757c690a31f3d
 ```
 
 If it does not, do not install the file.
 
 ### 4. Put it on the camera
 
-1. Make a clearly labelled **rescue card** first: copy the `DCOLYMP` folder from `dist/v0.2.0/restore/` to the
+1. Make a clearly labelled **rescue card** first: copy the `DCOLYMP` folder from `dist/v0.3.0/restore/` to the
    top level of a spare SD card.
-2. Copy the **`DCOLYMP`** and **`EM10MOD`** folders from `dist/v0.2.0/` to the top level of your shooting card.
+2. Copy the **`DCOLYMP`** and **`EM10MOD`** folders from `dist/v0.3.0/` to the top level of your shooting card.
 3. With a **full battery** and the camera off, insert the shooting card.
 4. **Hold OK while switching the camera on**, until the orange card light stays on.
 5. **Wait about two minutes.** Do not switch off, open the battery door or remove the card while it writes.
 6. When it has finished, switch the camera off and on again.
-7. *Setup → Firmware* should read **CadOS 0.2.0**.
+7. *Setup → Firmware* should read **CadOS 0.3.0**.
 8. Delete the `DCOLYMP` folder from your shooting card. **Keep `EM10MOD`**, it holds your looks.
 
 Formatting a card in the camera removes `EM10MOD`, so copy it back afterwards. Without it, the camera shows its own
@@ -124,13 +125,14 @@ Looks can be used in two ways, in the same order.
 |---|---|---|
 | Looks you can choose | the first 14 | the first 30 |
 | Colours, contrast, shadow/highlight tints | ✅ | ✅ |
-| Grain and halation | ✅ | — |
+| Grain, halation and the other settings on the look's page | ✅ | — |
 
 **The full look**
 - **Pick a look:** choose one under **Picture Mode**. Its two letters, such as `V5` for Velvia 50, take the place of
   the ART symbol.
-- **Adjust it:** in *Shooting Menu 1 → Picture Mode*, press **right** on a look to set **Grain**, **Halation** and
-  **Halo Color**. Leave a setting on **Look** to use what the look was designed with. These settings are shared by all looks.
+- **Adjust it:** in *Shooting Menu 1 → Picture Mode*, press **right** on a look to set **Grain**, **Halation**,
+  **Halo Color**, **Glow**, **Shadow** and **Highlight Tint** and **Amount**, **Sharpness**, **Border** and **Noise Filter**.
+  Leave a setting on **Look** to use what the look was designed with. These settings are shared by all looks.
 
 **Colour only**
 - Choose **Color Creator** and turn the **Hue** wheel. Each step is the next look.
@@ -149,7 +151,7 @@ Looks can be used in two ways, in the same order.
 - In *Custom Menu B → Button Function*, set a button to **Screenshot**. Pictures are saved as `SHOT0000.PNG`,
   `SHOT0001.PNG` and so on, in the top folder of the card.
 
-**Lens correction** *(new, not in version 0.2.0 yet)*
+**Lens correction** *(new in 0.3.0)*
 - In *Custom Menu B → Button Function*, set a button to **Lens Corr. (On)**. Press the button while shooting to turn
   the correction off, and again to turn it back on.
 - While it is off, live view shows a yellow **LENS CORR OFF** and the menu entry reads **Lens Corr. (Off)**. The sign is
@@ -170,14 +172,17 @@ Insert the rescue card and repeat the hold-**OK** update. *Setup → Firmware* r
 ## Good to know
 
 - **Checked on a real camera:** flashing, the menus, Kodachrome 64 in live view and in a photo, the look's name in
-  playback, lens data in a photo, and a screenshot. Some of this was seen with test builds made just before 0.2.0. With a newer
-  test build, the lens correction button and its sign worked in live view; its effect on photos and movies has not been
-  checked on a camera. The other looks, the ultra-wide formats, IR swap and the
-  aperture ring have only run in the emulator.
-- **Grain and halation appear in the saved JPEG**, not in live view or in the review right after the shot. Bursts
-  and brackets are taken without them.
-- **Not everything in a look is applied yet.** Glow, clarity, borders and white balance shifts are ignored, so looks
-  such as Glow Only and Clarity Pop show little or no effect.
+  playback, lens data in a photo, and a screenshot. This was seen with 0.2.0 and the test builds before it. With test
+  builds made after it, the lens correction button and its sign worked in live view, and photos with a border and with
+  grain were saved. With 0.3.0 itself the glow could be seen in a photo. How border and grain look, the tints, sharpness, noise filter and halation, the other looks, the
+  ultra-wide formats, IR swap and the aperture ring have not been confirmed on a camera.
+- **Grain, halation, glow and border appear in the saved JPEG**, not in live view or in the review right after the shot.
+  Bursts and brackets are taken without them.
+- **Photos with these effects take longer to save.** A photo with glow takes about 6 seconds. If the effects
+  take more than about 8 seconds, the photo is saved without them. That may happen when glow is combined with grain or halation.
+- **Coming from 0.2.0? Update.** Its grain and halation may make the camera restart while it saves a photo.
+- **Not everything in a look is applied.** White balance shifts and a border stored in a look are ignored. Looks beyond the
+  first 14, such as Glow Only and Clarity Pop, are in Color Creator only and get their colours but no glow or clarity.
 - **If the camera freezes,** take the battery out, wait a few seconds and start again. If it keeps happening, use the
   rescue card.
 - **If a file called `EM10MOD/CRASH.BIN` appears** on the card, keep it. It helps find the cause of a crash.

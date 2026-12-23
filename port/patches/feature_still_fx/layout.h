@@ -22,8 +22,6 @@
 #define MAGIC0 0x4c444143u
 #define MAGIC1 0x31534e45u
 #define VERSION 1
-#define MARKER0 0x4e444143u
-#define MARKER1 0x31304d56u
 #define ROW_HANDLED 1
 #define ROW_OPEN 4
 #define NV_RAM 0x61b3cac0u
