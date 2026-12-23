@@ -18,8 +18,9 @@ Upstream credits:
   the port this one follows: lens list, look names, look letters, halation.
 - atx/fenykl (MIT, Copyright (c) 2026 Josef Gajdusek):
   E-M10 II research; the photo processing route of
-  port/patches/feature_still_fx and the screen capture of
-  port/patches/feature_screenshot. Licence text:
+  port/patches/feature_still_fx; the screen capture of
+  port/patches/feature_screenshot; the added live view item and the image
+  packing of port/patches/feature_lens_corr (sign.s, sign.py). Licence text:
   port/patches/feature_screenshot/LICENSE.fenykl
 - yogihybo/Olympus-EM5ii-Firmware (Apache-2.0):
   parts of split toning (port/patches/feature_split) and of the screenshot

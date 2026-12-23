@@ -40,6 +40,16 @@ The release file itself was flashed after build B (reported by the user, 2026-12
 
 Not seen or not reported: everything else in the checklist. Live view was reported on for Kodachrome 64 only.
 
+## After the release: lens correction button (target `lens_corr`, not released)
+
+| Test build | SHA-256 | Seen (user) |
+| --- | --- | --- |
+| 1 | `ebb378624074bf73a718cc1b2f456867c2366f045cdc29a6437a46514b6b8c42` | with the DJI 15mm F1.7, no live view while off; fixed in 2 |
+| 2 | `8e5cc6fdb0b4913bdabc441625e76d2944c585aef7dfb7b75cc0469541c941b7` | 2026-12-23: the button turns the correction on and off |
+| 3 | `869ff81e811d1a22b21308ba1024a25fb827c9bafcab48823817704dcf95a45f` | 2026-12-23: the sign, "looks good" |
+
+Not reported: photos, movies, the menu text, and whether the sign was seen on the monitor or in the viewfinder.
+
 ---
 
 # Earlier: hardware log, v0.1.0 (never completed)

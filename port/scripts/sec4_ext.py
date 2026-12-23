@@ -16,6 +16,7 @@ REGIONS = {
     "feature_play_name": (0x60DB2000, 0x60DB2800),
     "feature_split": (0x60DB2800, 0x60DB3800),
     "feature_screenshot": (0x60DB3800, 0x60DB6800),
+    "feature_lens_corr": (0x60DB6800, 0x60DB8000),
 }
 
 

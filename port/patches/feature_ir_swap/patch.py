@@ -27,6 +27,8 @@ BTN_EXEC_HOOK = 0x6091A746   # cmp 84,d2; ble 0x6091a74d; ret [d2,d3,a2,a3],56 (
 BTN_EXEC_RESUME = 0x6091A74D
 # "Screenshot" (feature_screenshot) uses the same longer lists: value, texts at the start of that module's region
 SHOT_FUNC = 0x3BF
+# "Lens Correction" (feature_lens_corr): value, action; the texts are in that module's part of the gap
+LENS_FUNC, LENS_ACT = 2395, 86            # no list, table or code of the stock firmware uses the value; the next free action
 SHOT_SIDS = (47, 48, 49, 571, 56, 572)   # not the arrow buttons: they are needed to move about in the menus
 
 RULE_HOOK_SITE = 0x6029E62A  # movhu (a1),d0; cmp d0,d2; bge 0x6029e662; jmp 0x6029e719 (f061a2c235ccea00)
@@ -136,6 +138,10 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     btn_at = sec4_tail_alloc.allocate("ir_btn_code", 128, align=4)
     rule_at = sec2_alloc.allocate("ir_rule_code", 160, align=4)
 
+    lens = "feature_lens_corr" in helpers.get("selected_modules", ())
+    lens_syms = {"ENABLE_LENS_CORR": 1, "LENS_FUNC_VAL": LENS_FUNC, "LENS_BTN_ACT": LENS_ACT,
+                 "LENS_CORR_OFF": int(helpers["symbols"]["lens_corr_off"], 16) & 0x1FFFFFFF | 0xA0000000,
+                 "LENS_CORR_CHANGED": int(helpers["symbols"]["lc_changed"], 16)} if lens else {}
     src = (Path(__file__).resolve().parent / "ir_swap.s").read_text()
     secs, out_syms = helpers["assemble_multi_asm"](
         src,
@@ -151,6 +157,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             "RESUME_BTN_EXEC": BTN_EXEC_RESUME,
             "RULE_DENY": RULE_DENY_ADDR,
             "RULE_ALLOW": RULE_ALLOW_ADDR,
+            **lens_syms,
         },
         audit=True,
     )
@@ -178,17 +185,22 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     patch(RULE_HOOK_SITE, _make_jmp_pad(asm, RULE_HOOK_SITE, out_syms["ir_rule_allow_hook"], 8),
           "Hook mode visibility filter 0x6029e62a -> ir_rule_allow_hook", expect=bytes.fromhex("f061a2c235ccea00"))
 
-    # ---- 2) Dispatch table 0x60b991b4 (50 -> 51 entries: val 2357 -> act 85) ----
+    # ---- 2) Dispatch table 0x60b991b4 (50 -> 51 entries: val 2357 -> act 85; one more for Lens Correction) ----
     disp_51 = at(DISP_TBL_STOCK, 50 * 12) + struct.pack("<III", NEW_FUNC_VAL, IR_BTN_ACT, 69)
-    disp_at = alloc_blob(boot_tail_alloc, "ir_btn_disp_tbl", disp_51, "51-entry button dispatch map")
+    if lens:
+        disp_51 += struct.pack("<III", LENS_FUNC, LENS_ACT, 69)
+    disp_at = alloc_blob(boot_tail_alloc, "ir_btn_disp_tbl", disp_51, f"{51 + lens}-entry button dispatch map")
     for ptr_va, cnt_va in DISP_REFS:
         patch(ptr_va, struct.pack("<I", disp_at), f"{ptr_va:#x} -> ir_btn_disp_tbl",
               expect=struct.pack("<I", DISP_TBL_STOCK))
-        patch(cnt_va, b"\x33", f"{cnt_va:#x} count 50 -> 51", expect=b"\x32")
+        patch(cnt_va, bytes([51 + lens]), f"{cnt_va:#x} count 50 -> {51 + lens}", expect=b"\x32")
 
     shot = "feature_screenshot" in helpers.get("selected_modules", ())
     shot_label = sec4_ext.REGIONS["feature_screenshot"][0]
     shot_desc = shot_label + len(b"Screenshot\0")
+
+    def with_lens(cells: bytes, fmt: str, *cell: int) -> bytes:
+        return cells + struct.pack(fmt, LENS_FUNC, *cell) if lens else cells
 
     def with_shot(cells: bytes, text: int) -> bytes:
         return cells + struct.pack("<IHHI", SHOT_FUNC, 5, 0, text) if shot else cells
@@ -201,7 +213,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         arr = list(struct.unpack(f"<{exp_len}H", at(exp_lo, exp_len * 2)))
         if sid == 572 and "feature_custom_buttons" in helpers.get("selected_modules", ()):
             arr[26] = 774
-        extra = [NEW_FUNC_VAL] + ([SHOT_FUNC] if shot and sid in SHOT_SIDS else [])
+        extra = [NEW_FUNC_VAL] + ([LENS_FUNC] if lens else []) + ([SHOT_FUNC] if shot and sid in SHOT_SIDS else [])
         idx = arr.index(2000) if 2000 in arr else len(arr)
         new_arr = arr[:idx] + extra + arr[idx:]
         key = tuple(new_arr)
@@ -219,11 +231,13 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     str_at = alloc_blob(sec4_tail_alloc, "ir_btn_strs", str_blob, "IR Swap UI strings")
     s_label = str_at
     s_desc = str_at + len(b"IR Swap\x00")
+    lens_label, lens_desc = (int(helpers["symbols"][f"lens_corr_{n}"], 16) for n in ("label", "help")) if lens else (0, 0)
 
     btn_opts_at = alloc_blob(boot_tail_alloc, "ir_btn_opts",
-                             with_shot(at(BTN_OPT_STOCK, 38 * 12) + struct.pack("<IHHI", NEW_FUNC_VAL, 5, 0, s_label), shot_label),
+                             with_shot(with_lens(at(BTN_OPT_STOCK, 38 * 12) + struct.pack("<IHHI", NEW_FUNC_VAL, 5, 0, s_label),
+                                                 "<IHHI", 5, 0, lens_label), shot_label),
                              "Button Function option list")
-    btn_opts_n = 40 if shot else 39
+    btn_opts_n = 39 + shot + lens
     for idx in BTN_ROW_INDICES:
         row_va = BTN_ROWS_BASE + idx * 36
         patch(row_va + 12, struct.pack("<I", btn_opts_at), f"btn_row[{idx}] opts -> {btn_opts_n} entries",
@@ -232,18 +246,21 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
               expect=struct.pack("<I", 38))
 
     help_lbl_at = alloc_blob(boot_tail_alloc, "ir_help_lbl",
-                             with_shot(at(HELP_LBL_STOCK, 37 * 12) + struct.pack("<IHHI", NEW_FUNC_VAL, 5, 0, s_label), shot_label),
+                             with_shot(with_lens(at(HELP_LBL_STOCK, 37 * 12) + struct.pack("<IHHI", NEW_FUNC_VAL, 5, 0, s_label),
+                                                 "<IHHI", 5, 0, lens_label), shot_label),
                              "Help labels")
     help_ico_at = alloc_blob(boot_tail_alloc, "ir_help_ico",
-                             at(HELP_ICO_STOCK, 21 * 12) + struct.pack("<IHHI", NEW_FUNC_VAL, 3, 4100, HELP_COND_ZERO),
+                             with_lens(at(HELP_ICO_STOCK, 21 * 12) + struct.pack("<IHHI", NEW_FUNC_VAL, 3, 4100, HELP_COND_ZERO),
+                                       "<IHHI", 3, 4100, HELP_COND_ZERO),
                              "Help 22-entry icons (RID 4100)")
     help_dsc_at = alloc_blob(boot_alloc, "ir_help_dsc",
-                             with_shot(at(HELP_DSC_STOCK, 37 * 12) + struct.pack("<IHHI", NEW_FUNC_VAL, 5, 0, s_desc), shot_desc),
+                             with_shot(with_lens(at(HELP_DSC_STOCK, 37 * 12) + struct.pack("<IHHI", NEW_FUNC_VAL, 5, 0, s_desc),
+                                                 "<IHHI", 5, 0, lens_desc), shot_desc),
                              "Help descriptions")
-    help_n = 39 if shot else 38
+    help_n = 38 + shot + lens
     for i in range(15):
         h_va = HELP_DESCS_BASE + i * 28
-        patch(h_va + 0, struct.pack("<HH", 22, help_n), f"help[{i}] counts (22, {help_n})",
+        patch(h_va + 0, struct.pack("<HH", 22 + lens, help_n), f"help[{i}] counts ({22 + lens}, {help_n})",
               expect=struct.pack("<HH", 21, 37))
         patch(h_va + 8, struct.pack("<I", help_lbl_at), f"help[{i}] lbl -> 38",
               expect=struct.pack("<I", HELP_LBL_STOCK))
@@ -257,17 +274,17 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
 
     # 0x60d46358 == 0x60d48924 (37 x 8B) and 0x60d46480 == 0x60d48a4c (37 x 8B)
     scp_id_at = alloc_blob(boot_alloc, "ir_scp_id",
-                           at(0x60D46358, 37 * 8) + struct.pack("<II", NEW_FUNC_VAL, 20),
+                           with_lens(at(0x60D46358, 37 * 8) + struct.pack("<II", NEW_FUNC_VAL, 20), "<II", 20),
                            "SCP/LV 38-entry icon id map")
     scp_ty_at = alloc_blob(boot_alloc, "ir_scp_ty",
-                           at(0x60D46480, 37 * 8) + struct.pack("<II", NEW_FUNC_VAL, 0),
+                           with_lens(at(0x60D46480, 37 * 8) + struct.pack("<II", NEW_FUNC_VAL, 0), "<II", 0),
                            "SCP/LV 38-entry type map")
     for ptr_va, cnt_va, exp_tbl in SCP_ID_SITES:
         patch(ptr_va, struct.pack("<I", scp_id_at), f"{ptr_va:#x} -> scp_id_at", expect=struct.pack("<I", exp_tbl))
-        patch(cnt_va, b"\x85\x26", f"{cnt_va:#x} mov 37,d1 -> mov 38,d1", expect=b"\x85\x25")
+        patch(cnt_va, bytes([0x85, 38 + lens]), f"{cnt_va:#x} mov 37,d1 -> mov {38 + lens},d1", expect=b"\x85\x25")
     for ptr_va, cnt_va, exp_tbl in SCP_TY_SITES:
         patch(ptr_va, struct.pack("<I", scp_ty_at), f"{ptr_va:#x} -> scp_ty_at", expect=struct.pack("<I", exp_tbl))
-        patch(cnt_va, b"\x85\x26", f"{cnt_va:#x} mov 37,d1 -> mov 38,d1", expect=b"\x85\x25")
+        patch(cnt_va, bytes([0x85, 38 + lens]), f"{cnt_va:#x} mov 37,d1 -> mov {38 + lens},d1", expect=b"\x85\x25")
 
     return {
         "name": "feature_ir_swap",

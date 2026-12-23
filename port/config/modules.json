@@ -168,6 +168,17 @@
       "status": "emulator-only",
       "notes": "Custom Menu B, Button Function: Fn1, Fn2, Fn3, movie button, Delete, L-Fn. Writes SHOTnnnn.PNG to the top folder of the card from live view, menus and playback. On the camera so far: one playback information screen (2026-12-22, build bda2c489). See port/docs/screenshot.md."
     },
+    "feature_lens_corr": {
+      "title": "Button function Lens Correction: distortion and color fringe correction off for every lens",
+      "phase": 3,
+      "tier": "feature",
+      "depends_on": ["feature_ir_swap", "feature_custom_buttons"],
+      "conflicts": [],
+      "sections": [1, 3, 4],
+      "estimated_bytes": 6336,
+      "status": "partly checked on the camera",
+      "notes": "On and off in live view works on the camera, and the sign was seen there (2026-12-23, DJI 15mm); the rest is emulator-only. Live view, photos and in-camera raw development. On again at every start. A sign in live view and the menu text show when it is off. EXIF and raw files keep the lens's data. In target lens_corr, not in the release. See port/docs/lens_correction.md."
+    },
     "feature_split": {
       "title": "Split toning: a look's colors for shadows and highlights",
       "phase": 3,

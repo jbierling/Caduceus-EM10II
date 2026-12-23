@@ -45,6 +45,8 @@ you make your own. It also adds a few things that owners of old manual lenses wi
 - **A job for the Delete button:** give it a function of its own while you are shooting.
 - **65:24 and 21:9 photo formats:** ultra-wide aspect ratios.
 - **Working aperture ring** on Panasonic lenses that have one.
+- **Lens correction button** *(new, not in version 0.2.0 yet)*: turn the camera's distortion and color fringe
+  correction off and on again, for every lens. A sign on the screen shows when it is off.
 - **IR swap:** a button function that swaps red and blue, for infrared-converted cameras.
 - **Your own looks:** design them in your web browser with the
   [Caduceus Control Panel](https://cakelesscoder.github.io/caduceus-ep7/), copy one file to the SD card, done.
@@ -147,6 +149,14 @@ Looks can be used in two ways, in the same order.
 - In *Custom Menu B → Button Function*, set a button to **Screenshot**. Pictures are saved as `SHOT0000.PNG`,
   `SHOT0001.PNG` and so on, in the top folder of the card.
 
+**Lens correction** *(new, not in version 0.2.0 yet)*
+- In *Custom Menu B → Button Function*, set a button to **Lens Corr. (On)**. Press the button while shooting to turn
+  the correction off, and again to turn it back on.
+- While it is off, live view shows a yellow **LENS CORR OFF** and the menu entry reads **Lens Corr. (Off)**. The sign is
+  not in your photos, and it is not shown while a movie is recording.
+- It affects live view and new JPEGs. RAW files keep the lens's correction data, so a RAW program may still correct the picture.
+- The correction is on again each time the camera starts. [More details](port/docs/lens_correction.md).
+
 **Your own looks**
 - Make them in the [Control Panel](https://cakelesscoder.github.io/caduceus-ep7/), export for the **E-P7** (the
   same file works here), save it as `EM10MOD/LOOKS.BIN` on the card and restart the camera.
@@ -160,7 +170,9 @@ Insert the rescue card and repeat the hold-**OK** update. *Setup → Firmware* r
 ## Good to know
 
 - **Checked on a real camera:** flashing, the menus, Kodachrome 64 in live view and in a photo, the look's name in
-  playback, lens data in a photo, and a screenshot. Some of this was seen with test builds made just before 0.2.0. The other looks, the ultra-wide formats, IR swap and the
+  playback, lens data in a photo, and a screenshot. Some of this was seen with test builds made just before 0.2.0. With a newer
+  test build, the lens correction button and its sign worked in live view; its effect on photos and movies has not been
+  checked on a camera. The other looks, the ultra-wide formats, IR swap and the
   aperture ring have only run in the emulator.
 - **Grain and halation appear in the saved JPEG**, not in live view or in the review right after the shot. Bursts
   and brackets are taken without them.

@@ -76,6 +76,10 @@ ir_ret:
 ir_btn_cat_hook:
     cmp   IR_BTN_ACT,d0
     beq   .Lcat_ir
+.ifdef ENABLE_LENS_CORR
+    cmp   LENS_BTN_ACT,d0
+    beq   .Lcat_ir
+.endif
     mov   d0,d3
     clr   d0
     clr   d2
@@ -88,9 +92,22 @@ ir_btn_cat_hook:
 ir_btn_exec_hook:
     cmp   IR_BTN_ACT,d2
     beq   .Lexec_ir
+.ifdef ENABLE_LENS_CORR
+    cmp   LENS_BTN_ACT,d2
+    beq   .Lexec_lens
+.endif
     cmp   84,d2
     bgt   .Lexec_done
     jmp   RESUME_BTN_EXEC
+.ifdef ENABLE_LENS_CORR
+.Lexec_lens:                        /* feature_lens_corr: 0 = stock, 1 = corrections off */
+    movbu (LENS_CORR_OFF),d0
+    add   1,d0
+    and   1,d0
+    movbu d0,(LENS_CORR_OFF)
+    calls LENS_CORR_CHANGED         /* the sign in live view and the menu text */
+    bra   .Lexec_done
+.endif
 .Lexec_ir:
     mov   CAD_STATE,a0
     mov   (28,a0),d0
@@ -114,8 +131,13 @@ ir_rule_allow_hook:
     cmp   d0,d2
     blt   .Lrule_allow
     movhu (68,sp),d0
+.ifdef ENABLE_LENS_CORR
+    cmp   LENS_FUNC_VAL,d0
+    beq   .Lrule_ours
+.endif
     cmp   IR_FUNC_VAL,d0
     bne   .Lrule_deny
+.Lrule_ours:
     mov   (24,sp),a0
     movhu (a0),d0
     cmp   47,d0

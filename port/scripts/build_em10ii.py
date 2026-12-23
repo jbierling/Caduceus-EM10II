@@ -360,6 +360,9 @@ TARGETS = {
 # the release: all of that, the lens list in Custom Menu A and the looks' settings page (which keeps its setting in the lens
 # list's block)
 TARGETS["lens_info"] = [*TARGETS["caduceus_both_full_ux"], "feature_lens_info", "feature_look_page"]
+# the release plus the button function that turns lens corrections off; it goes before feature_ir_swap, which needs its state byte
+TARGETS["lens_corr"] = [m for n in TARGETS["lens_info"]
+                        for m in (("feature_lens_corr", n) if n == "feature_ir_swap" else (n,))]
 RELEASE_TARGET = "lens_info"
 RELEASE_DOCS = ("RELEASE_NOTES.md", "INSTALL.md", "USER_GUIDE.md")
 STATUS_TEXT = ("emulator-tested; partly checked on one camera with nearly identical test builds "
@@ -389,6 +392,7 @@ def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, film_entr
         "symbols": {},
         "boot1_alloc": ml.SectionTailAllocator(0x6005B7C0, 0x6005FA00, align=4),
         "boot1_tail_alloc": ml.SectionTailAllocator(0x60128070, 0x60128800, align=4),
+        "sec1_alloc": ml.SectionTailAllocator(0x601C8F40, 0x601C9000, align=4),
         "sec2_alloc": ml.SectionTailAllocator(0x603D7B10, 0x603D8000, align=4),
         "sec4_tail_alloc": ml.SectionTailAllocator(0x60DA4E10, 0x60DA5000, align=4),
         "sec5_alloc": ml.SectionTailAllocator(0x60F8A3E0, 0x60F8A800, align=4),
@@ -743,7 +747,7 @@ def main():
         spec = json.loads(Path(args.from_edits).read_text())
         edits = spec["edits"]
         ext = {int(n): tuple(r) for n, r in (spec.get("ext_ranges") or {}).items()}
-        if any(n != 4 or r != (sec4_ext.STOCK_END, max(e for _, e in sec4_ext.REGIONS.values())) for n, r in ext.items()):
+        if any(n != 4 or r[0] != sec4_ext.STOCK_END or r[1] not in {e for _, e in sec4_ext.REGIONS.values()} for n, r in ext.items()):
             raise RuntimeError(f"from-edits: section extension not known to this source: {ext}")
         rows = audit_edits_against_tails(cfg, main_dec, edits, cfg_allow_sites(cfg), ext_ranges=ext)
         ml.validate_section_capacity(cfg, rows, ext_caps={n: hi - lo for n, (lo, hi) in ext.items()})
