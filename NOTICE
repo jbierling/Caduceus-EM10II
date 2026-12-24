@@ -17,7 +17,7 @@ Upstream credits:
 - hessius/Caduceus-EM10IV (Apache-2.0):
   the port this one follows: lens list, look names, look letters, halation,
   and the values and strengths of the look settings (glow, tints, sharpness,
-  border, noise filter).
+  border, noise filter), and "Shutter in Video" (port/patches/feature_movie_s2).
 - atx/fenykl (MIT, Copyright (c) 2026 Josef Gajdusek):
   E-M10 II research; the photo processing route of
   port/patches/feature_still_fx; the screen capture of

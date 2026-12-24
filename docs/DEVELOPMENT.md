@@ -27,22 +27,23 @@ python3 port/scripts/fw.py info
 python3 port/scripts/fw.py space
 
 # Build an edit list from the sources
-python3 port/scripts/build_em10ii.py --module lens_corr --emit-edits
+python3 port/scripts/build_em10ii.py --module movie_s2 --emit-edits
 
 # Rebuild a release from its recipe, without the toolchain
-python3 port/scripts/build_em10ii.py --from-edits port/releases/v0.3.0/edits.json --dist dist/v0.3.0
+python3 port/scripts/build_em10ii.py --from-edits port/releases/v0.4.0/edits.json --dist dist/v0.4.0
 
 # Build and audit all targets, and write port/docs/test_logs/binary_audit.md
 python3 port/scripts/build_em10ii.py --package-all
 
 # Check a release folder
-python3 port/scripts/stage_sdcard.py --dist dist/v0.3.0 --verify-only
+python3 port/scripts/stage_sdcard.py --dist dist/v0.4.0 --verify-only
 
 # Emulator tests
 node port/scripts/test_em10ii_emu.mjs
 node port/scripts/test_lens_info_emu.mjs
 node port/scripts/test_lens_corr_emu.mjs
 node port/scripts/test_look_grain_emu.mjs
+node port/scripts/test_movie_s2_emu.mjs
 ```
 
 ## New release

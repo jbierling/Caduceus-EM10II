@@ -17,6 +17,7 @@ REGIONS = {
     "feature_screenshot": (0x60DB3800, 0x60DB6800),
     "feature_lens_corr": (0x60DB6800, 0x60DB8000),
     "feature_look_page": (0x60DB8000, 0x60DBA000),
+    "feature_movie_s2": (0x60DBA000, 0x60DBB000),
 }
 
 

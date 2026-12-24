@@ -1,4 +1,4 @@
-# User guide (v0.3.0)
+# User guide (v0.4.0)
 
 Which parts have been checked on a real camera is listed in [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
@@ -35,7 +35,7 @@ Shooting Menu 1 > Picture Mode, press **right** on a look. Press right or OK on 
 
 *Look* uses what the look itself asks for. The settings are the same for all looks and stay when the camera is off. You see the effect in the saved JPEG, not in live view. Black-and-white looks get a halo without color. Bursts and brackets are taken without grain and halation.
 
-**New in 0.3.0:** eight more rows.
+**Since 0.3.0:** eight more rows.
 
 | Row | Values | Seen in |
 | --- | --- | --- |
@@ -70,6 +70,23 @@ The camera cannot tell which manual lens is mounted, so remember to change the m
 ## Lens correction
 
 Custom Menu B > Button Function: set a button to **Lens Corr. (On)**. Each press while shooting turns the camera's distortion and color fringe correction off or on again, for every lens. While it is off, live view shows a yellow **LENS CORR OFF**. The sign is never in a photo. The correction is on again at every start. Raw files keep the lens's correction data.
+
+## Shutter in Video
+
+New in 0.4.0. Custom Menu B > Button Function, last row. It works with the mode dial on the movie position; the other modes stay as they are.
+
+| Value | In movie mode |
+| --- | --- |
+| Stock | The movie button records and the shutter button takes photos, as in the original firmware |
+| Shutter records | Half-press focuses. A full press starts the movie, the next one stops it |
+
+With **Shutter records**:
+
+- The movie button does not record in movie mode. Its row shows Off, and pressing it focuses; that is how the original firmware treats Off there. Set to Stock again, it records as before.
+- The shutter button takes no photos in movie mode.
+- If you press fully while the camera is still focusing, the movie may not start. Press again.
+
+**Set it to Stock before you flash another version**, the original firmware too. The camera keeps the setting, and other versions have no menu row for it.
 
 ## Screenshots
 

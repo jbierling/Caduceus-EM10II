@@ -21,7 +21,7 @@ Mark II.
 > firmware 1.4 only**. Never install it on any other camera.
 
 > [!NOTE]
-> **Version 0.3.0 is experimental.** It runs on one real camera, where its main features have been tried, some of them
+> **Version 0.4.0 is experimental.** It runs on one real camera, where its main features have been tried, some of them
 > with earlier versions and test builds. Much of the rest has only run in an emulator. See [what was checked](docs/RELEASE_NOTES.md#what-was-checked).
 
 ## Why?
@@ -35,18 +35,20 @@ you make your own. It also adds a few things that owners of old manual lenses wi
 - **30 looks to choose from**, under their own names: Portra 400, Ektar 100, Velvia 50, Kodachrome 64,
   CineStill 800T, Tri-X 400, HP5 Plus, Teal & Orange, Cyanotype and more. The first 14 are in the Art Filter
   places; all 30 are in Color Creator.
-- **Fine-tuning on the camera:** film grain, halation (the red glow around bright lights) and the halo's colour. New in
-  0.3.0: glow and clarity, shadow and highlight tints, sharpness, a white or black border, and noise filter.
+- **Fine-tuning on the camera:** film grain, halation (the red glow around bright lights) and the halo's colour,
+  glow and clarity, shadow and highlight tints, sharpness, a white or black border, and noise filter.
 - **Split toning:** separate colour tints for shadows and highlights, in the looks that use it.
 - **Look names in your photos:** the look's name is saved in the photo's EXIF data and shown on the camera's
   playback information screen.
 - **A list for your manual lenses:** store the name, focal length and aperture of up to ten lenses without
   electronic contacts. The one you mark is written into new photos.
+- **Shutter in Video** *(new in 0.4.0)*: in movie mode, half-press the shutter button to focus, press it fully to start
+  recording and again to stop.
 - **Screenshot button:** set a button to save the camera's screen to the card as a PNG file.
 - **A job for the Delete button:** give it a function of its own while you are shooting.
 - **65:24 and 21:9 photo formats:** ultra-wide aspect ratios.
 - **Working aperture ring** on Panasonic lenses that have one.
-- **Lens correction button** *(new in 0.3.0)*: turn the camera's distortion and color fringe
+- **Lens correction button:** turn the camera's distortion and color fringe
   correction off and on again, for every lens. A sign on the screen shows when it is off.
 - **IR swap:** a button function that swaps red and blue, for infrared-converted cameras.
 - **Your own looks:** design them in your web browser with the
@@ -87,29 +89,29 @@ The next step checks this file and refuses anything other than the official vers
 ### 3. Build your update
 
 ```bash
-python3 port/scripts/build_em10ii.py --from-edits port/releases/v0.3.0/edits.json --dist dist/v0.3.0
+python3 port/scripts/build_em10ii.py --from-edits port/releases/v0.4.0/edits.json --dist dist/v0.4.0
 ```
 
 This takes a minute or so and needs nothing but Python. On Windows, use `python` instead of `python3`.
 
-Your files are now in `dist/v0.3.0/`. The last line printed should end with this checksum:
+Your files are now in `dist/v0.4.0/`. The last line printed should end with this checksum:
 
 ```text
-sha256=0160ca461a9d6cccbbe785164859f40fea7054ba53e6d2de98c757c690a31f3d
+sha256=37bd7fca82466b3f99e275239b6c3036f838f08f485fbeec2aec98d05dd952fa
 ```
 
 If it does not, do not install the file.
 
 ### 4. Put it on the camera
 
-1. Make a clearly labelled **rescue card** first: copy the `DCOLYMP` folder from `dist/v0.3.0/restore/` to the
+1. Make a clearly labelled **rescue card** first: copy the `DCOLYMP` folder from `dist/v0.4.0/restore/` to the
    top level of a spare SD card.
-2. Copy the **`DCOLYMP`** and **`EM10MOD`** folders from `dist/v0.3.0/` to the top level of your shooting card.
+2. Copy the **`DCOLYMP`** and **`EM10MOD`** folders from `dist/v0.4.0/` to the top level of your shooting card.
 3. With a **full battery** and the camera off, insert the shooting card.
 4. **Hold OK while switching the camera on**, until the orange card light stays on.
 5. **Wait about two minutes.** Do not switch off, open the battery door or remove the card while it writes.
 6. When it has finished, switch the camera off and on again.
-7. *Setup → Firmware* should read **CadOS 0.3.0**.
+7. *Setup → Firmware* should read **CadOS 0.4.0**.
 8. Delete the `DCOLYMP` folder from your shooting card. **Keep `EM10MOD`**, it holds your looks.
 
 Formatting a card in the camera removes `EM10MOD`, so copy it back afterwards. Without it, the camera shows its own
@@ -151,7 +153,15 @@ Looks can be used in two ways, in the same order.
 - In *Custom Menu B → Button Function*, set a button to **Screenshot**. Pictures are saved as `SHOT0000.PNG`,
   `SHOT0001.PNG` and so on, in the top folder of the card.
 
-**Lens correction** *(new in 0.3.0)*
+**Shutter in Video** *(new in 0.4.0)*
+- In *Custom Menu B → Button Function*, last row, choose **Shutter records**. With the mode dial on the movie position,
+  half-press to focus, press fully to start recording, and press fully again to stop.
+- The movie button then does not record in movie mode. It shows **Off**, and pressing it focuses. The shutter button takes no
+  photos in movie mode. The other modes should work as before.
+- **Set it back to Stock before you install another firmware**, the official one too: the camera keeps the setting, and
+  other versions have no menu row for it. [More details](port/docs/shutter_in_video.md).
+
+**Lens correction**
 - In *Custom Menu B → Button Function*, set a button to **Lens Corr. (On)**. Press the button while shooting to turn
   the correction off, and again to turn it back on.
 - While it is off, live view shows a yellow **LENS CORR OFF** and the menu entry reads **Lens Corr. (Off)**. The sign is
@@ -167,15 +177,17 @@ The [user guide](docs/USER_GUIDE.md) lists every look and explains every feature
 
 ## Going back to normal
 
-Insert the rescue card and repeat the hold-**OK** update. *Setup → Firmware* returns to **1.4**.
+If you use **Shutter in Video**, set it to **Stock** first. Insert the rescue card and repeat the hold-**OK** update. *Setup → Firmware* returns to **1.4**.
 
 ## Good to know
 
 - **Checked on a real camera:** flashing, the menus, Kodachrome 64 in live view and in a photo, the look's name in
   playback, lens data in a photo, and a screenshot. This was seen with 0.2.0 and the test builds before it. With test
   builds made after it, the lens correction button and its sign worked in live view, and photos with a border and with
-  grain were saved. With 0.3.0 itself the glow could be seen in a photo. How border and grain look, the tints, sharpness, noise filter and halation, the other looks, the
-  ultra-wide formats, IR swap and the aperture ring have not been confirmed on a camera.
+  grain were saved. With 0.3.0 the glow could be seen in a photo.
+  Shutter in Video worked with the last test build, which differs from 0.4.0 only in the version text: several movies in a
+  row, with and without a half-press first, and with the movie button on Stock. How border and grain look, the tints, sharpness, noise filter and halation, the other looks, the
+  ultra-wide formats, IR swap, the aperture ring, and Shutter in Video with manual focus have not been confirmed on a camera.
 - **Grain, halation, glow and border appear in the saved JPEG**, not in live view or in the review right after the shot.
   Bursts and brackets are taken without them.
 - **Photos with these effects take longer to save.** A photo with glow takes about 6 seconds. If the effects

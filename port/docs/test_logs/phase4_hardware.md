@@ -61,6 +61,19 @@ First trial of 0.3.0 (`bd2589c1be364509733ab56a418177231dc106ca6462d40655c1207b9
 
 Not reported: how border and grain look, tints and amounts, Sharpness, Noise Filter, halation, the other Glow and Border values.
 
+## After v0.3.0: Shutter in Video (target `movie_s2`)
+
+| Test build | SHA-256 | Seen (user, 2026-12-23) |
+| --- | --- | --- |
+| A | `3ffe503bedd9d51accf67954138a97b75f1d6b595550d47b9e1ce0e1a2d009bd` | half-press focuses and a full press starts a movie, but a second press does not stop it. Switching off stopped it twice; the third time the camera stayed on until the battery was taken out |
+| C | `d20ef9aea9921bd1d3452c4c6c5f449df643f7fa0d847627f48735ec9cbad9ce` | a full press takes a photo, no movie |
+| D | `29ee987d2982bb6e8b5998cf16d07af073f6fd931c2c1b13e102ee52fba1e7f3` | the first movie starts and stops; during the second the screen goes black and the camera stops responding |
+| E | `13977cf841bee81eae0b3ceb6ca7dfb51beca011d0166e1334d2732b03cb4223` | "That works", in reply to a request for movies with REC on Stock, with full presses, and with a half-press first |
+
+Test build B was not tried. v0.4.0 (`37bd7fca82466b3f99e275239b6c3036f838f08f485fbeec2aec98d05dd952fa`) is build E with another version text; the release file itself has not been reported on yet. What was changed: [shutter_in_video.md](../shutter_in_video.md).
+
+Not reported: manual focus, a half-press during a movie, P, A, S and M, and whether the choice is kept after switching off.
+
 ---
 
 # Earlier: hardware log, v0.1.0 (never completed)

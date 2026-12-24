@@ -1,5 +1,36 @@
 # Release notes: Caduceus for the OM-D E-M10 Mark II
 
+## v0.4.0 (2026-12-23)
+
+For the Olympus OM-D E-M10 Mark II with firmware 1.4 only. Setup > Firmware shows `CadOS 0.4.0`. Still experimental: prepare a second card with the original firmware first ([INSTALL.md](INSTALL.md)).
+
+### New since v0.3.0
+
+- **Shutter in Video** (Custom Menu B > Button Function, last row): with *Shutter records*, in movie mode a half-press focuses, a full press starts the movie and the next one stops it. The default is *Stock*, as the original.
+
+### What was checked
+
+**On one E-M10 Mark II**, with the last test build. This release differs from it only in the version text.
+
+| Checked on the camera | Result |
+| --- | --- |
+| Shutter in Video on Stock: movies with the movie button | Works |
+| Shutter records: several movies in a row, started and stopped with full presses | Works |
+| Shutter records: the same with a half-press to focus first | Works |
+
+Not reported: manual focus, a half-press during a movie, the P, A, S and M modes, and whether the choice is kept after switching off.
+
+**Only in the emulator so far:** the menu row and its choice page, and that in P the shutter button behaves as in the original.
+
+### Known limits
+
+- With *Shutter records* the movie button does not record in movie mode, and the shutter button takes no photos there.
+- A full press while the camera is still focusing may not start the movie.
+- Set Shutter in Video to *Stock* before you flash another version, the original firmware too. The camera keeps the setting, and other versions have no menu row for it.
+- The other limits of v0.3.0 still apply.
+
+The files are the same as for v0.3.0, and `LOOKS.BIN` has not changed.
+
 ## v0.3.0 (2026-12-23)
 
 For the Olympus OM-D E-M10 Mark II with firmware 1.4 only. Setup > Firmware shows `CadOS 0.3.0`. Still experimental: prepare a second card with the original firmware first ([INSTALL.md](INSTALL.md)).

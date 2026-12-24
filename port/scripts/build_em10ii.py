@@ -360,20 +360,26 @@ TARGETS = {
 # all of that, the lens list in Custom Menu A and the looks' settings page (which keeps its setting in the lens
 # list's block)
 TARGETS["lens_info"] = [*TARGETS["caduceus_both_full_ux"], "feature_lens_info", "feature_look_page"]
-# the release: that plus the button function that turns lens corrections off; it goes before feature_ir_swap, which needs its state byte
+# that plus the button function that turns lens corrections off; it goes before feature_ir_swap, which needs its state byte
 TARGETS["lens_corr"] = [m for n in TARGETS["lens_info"]
                         for m in (("feature_lens_corr", n) if n == "feature_ir_swap" else (n,))]
-RELEASE_TARGET = "lens_corr"
+# the release: that plus "Shutter in Video"; it goes before feature_custom_buttons, which makes the menu row
+TARGETS["movie_s2"] = [m for n in TARGETS["lens_corr"]
+                       for m in (("feature_movie_s2", n) if n == "feature_custom_buttons" else (n,))]
+RELEASE_TARGET = "movie_s2"
 RELEASE_DOCS = ("RELEASE_NOTES.md", "INSTALL.md", "USER_GUIDE.md")
 STATUS_TEXT = ("emulator-tested; partly checked on one camera with nearly identical test builds "
                "(docs/RELEASE_NOTES.md lists what)")
-FW_VERSION = "0.3.0"                       # shown on Setup -> Firmware; --release refuses any other tag
+FW_VERSION = "0.4.0"                       # shown on Setup -> Firmware; --release refuses any other tag
 
-# Not in TARGETS, so --package-all never ships it: the recovery build (stock plus one change) that resets the camera's
-# settings at every start.
+# Not in TARGETS, so --package-all never ships them: the recovery build (stock plus one change) that resets the camera's
+# settings at every start, and a build to try on the camera.
 TEST_TARGETS = {
     "force_defaults": ["recovery_force_defaults"],
 }
+# the release without focusing on half-press in "Shutter in Video"
+TEST_TARGETS["movie_s2_noaf"] = ["feature_movie_s2_noaf", *TARGETS["movie_s2"]]
+TEST_VERSIONS = {"movie_s2_noaf": "0.3.B"}   # tells a test build apart on the firmware screen
 
 
 def build_modules(cfg: dict, main_dec: bytes, mod_names: list[str], *, film_entry: str | None = None,
@@ -779,9 +785,10 @@ def main():
     elif args.module in ("caduceus_both", "caduceus_both_full_ux"):
         fe = "both"
 
-    spec, rows = build_modules(cfg, main_dec, mod_names, film_entry=fe)
+    version = TEST_VERSIONS.get(args.module, FW_VERSION)
+    spec, rows = build_modules(cfg, main_dec, mod_names, film_entry=fe, version=version)
     if args.verify_determinism:
-        spec2, _ = build_modules(cfg, main_dec, mod_names, film_entry=fe)
+        spec2, _ = build_modules(cfg, main_dec, mod_names, film_entry=fe, version=version)
         if json.dumps(spec, sort_keys=True) != json.dumps(spec2, sort_keys=True):
             raise RuntimeError("Non-deterministic build output!")
 

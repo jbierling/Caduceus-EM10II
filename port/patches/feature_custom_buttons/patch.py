@@ -29,6 +29,7 @@ HELP_DEL_TITLE_PTRS = (0x60D78F48, 0x60D78F9C) # help[5] (key=9) & help[8] (key=
 HELP_DEL_TITLE_EXP = 0x60D789E0
 
 SID_572 = 572
+SID_SHUTTER = 793
 VLIST_572_SOVF = 0x6038FB78 + 26 * 2  # stock 453 -> 774 (matches Fn1/Fn2/Fn3/REC)
 INIT_572_DEFAULT = 0x6037C6C8         # stock 473 -> 2000 (Off)
 
@@ -150,22 +151,33 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     del_row = [SID_572, 5, s_del_fn, opts_ptr, opts_cnt, 0, BTN_COND_ZERO, 0, 0]
     # Insert right after (O) REC row (idx 2 -> index 3) in descriptor table
     rows_9 = stock_rows[:3] + [del_row] + stock_rows[3:]
+    order = BTN_ORDER_NEW
+    if "ms_row_label" in syms:             # feature_movie_s2: "Shutter in Video", the last row
+        rows_9.append([SID_SHUTTER, 5, int(syms["ms_row_label"], 16), int(syms["ms_row_options"], 16), 2, 0, BTN_COND_ZERO, 0, 0])
+        order += (SID_SHUTTER,)
+    n = len(order)
     rows_blob = b"".join(struct.pack("<9I", *r) for r in rows_9)
-    rows_at = alloc_blob(boot_alloc, "cb_btn_rows9", rows_blob, "9-row Button Function table (with Delete)")
+    if "ms_rows_at" in syms:               # ten rows: in that module's part of the gap; the room for nine stays, so that no
+        rows_at = int(syms["ms_rows_at"], 16)   # other code moves
+        boot_alloc.allocate("cb_btn_rows9", 9 * 36, align=4)
+        edits.append({"kind": "0x100", "addr": f"0x{rows_at:08x}", "expect": "ff" * len(rows_blob), "new": rows_blob.hex(),
+                      "why": f"feature_custom_buttons: {n}-row Button Function table (with Delete)", "is_data": True})
+    else:
+        rows_at = alloc_blob(boot_alloc, "cb_btn_rows9", rows_blob, "9-row Button Function table (with Delete)")
 
     patch(BTN_MENU_NODE + 0, struct.pack("<I", rows_at),
-          "BTN_MENU_NODE ptr -> 9-row table", expect=struct.pack("<I", BTN_ROWS_STOCK))
-    patch(BTN_MENU_NODE + 4, struct.pack("<I", 9),
-          "BTN_MENU_NODE cnt 8 -> 9", expect=struct.pack("<I", 8))
+          f"BTN_MENU_NODE ptr -> {n}-row table", expect=struct.pack("<I", BTN_ROWS_STOCK))
+    patch(BTN_MENU_NODE + 4, struct.pack("<I", n),
+          f"BTN_MENU_NODE cnt 8 -> {n}", expect=struct.pack("<I", 8))
 
     # Menu row ordering table 0x60d33c98 -> [47, 49, 571, 48, 572, 53, 51, 158, 56]
     assert at(BTN_ORDER_STOCK, 16) == struct.pack("<8H", 47, 49, 571, 48, 53, 51, 158, 56)
-    order_at = alloc_blob(sec4_tail_alloc, "cb_btn_order9", struct.pack("<9H", *BTN_ORDER_NEW),
-                          "9-SID Button Function display order (572 under 48)", align=2)
+    order_at = alloc_blob(sec4_tail_alloc, "cb_btn_order9", struct.pack(f"<{n}H", *order),
+                          f"{n}-SID Button Function display order (572 under 48)", align=2)
     patch(BTN_ORDER_ENTRY + 4, struct.pack("<I", order_at),
-          "BTN_ORDER_ENTRY ptr -> 9-SID order", expect=struct.pack("<I", BTN_ORDER_STOCK))
-    patch(BTN_ORDER_ENTRY + 8, struct.pack("<I", 9),
-          "BTN_ORDER_ENTRY cnt 8 -> 9", expect=struct.pack("<I", 8))
+          f"BTN_ORDER_ENTRY ptr -> {n}-SID order", expect=struct.pack("<I", BTN_ORDER_STOCK))
+    patch(BTN_ORDER_ENTRY + 8, struct.pack("<I", n),
+          f"BTN_ORDER_ENTRY cnt 8 -> {n}", expect=struct.pack("<I", 8))
 
     return {
         "name": "feature_custom_buttons",

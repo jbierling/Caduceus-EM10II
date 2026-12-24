@@ -21,7 +21,7 @@ This is unofficial firmware. Flashing can damage the camera. You do it at your o
 3. Hold **OK** and switch the camera on. Keep holding OK until the orange card light stays on, then let go.
 4. Wait about two minutes. **Do not switch the camera off, open the battery door or take the card out** while it writes.
 5. When it has finished, switch the camera off and on again.
-6. Setup > Firmware should show `CadOS 0.3.0`.
+6. Setup > Firmware should show `CadOS 0.4.0`.
 7. Delete `DCOLYMP/E1209999.BIN` from the card, so that it is not flashed again by accident.
 
 Keep `EM10MOD/LOOKS.BIN` on every card you shoot with. Formatting a card in the camera removes it. Without it the camera uses its own ART filters.
@@ -29,6 +29,8 @@ Keep `EM10MOD/LOOKS.BIN` on every card you shoot with. Formatting a card in the 
 **From an earlier Caduceus build:** the same steps. Copy the new `LOOKS.BIN` too. The lens list and the settings for looks should stay.
 
 ## 3. Go back to the original firmware
+
+If you use Shutter in Video, set it to **Stock** first (Custom Menu B > Button Function, last row). The camera keeps this setting, and other versions have no menu row for it.
 
 Put the restore card in and flash it with the same OK + power steps. The lens list stays in an unused part of the camera's memory, where the original firmware ignores it.
 

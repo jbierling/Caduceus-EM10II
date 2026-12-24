@@ -188,7 +188,7 @@
       "sections": [1, 3, 4],
       "estimated_bytes": 6336,
       "status": "partly checked on the camera",
-      "notes": "On and off in live view works on the camera, and the sign was seen there (2026-12-23, DJI 15mm); the rest is emulator-only. Live view, photos and in-camera raw development. On again at every start. A sign in live view and the menu text show when it is off. EXIF and raw files keep the lens's data. In target lens_corr, not in the release. See port/docs/lens_correction.md."
+      "notes": "On and off in live view works on the camera, and the sign was seen there (2026-12-23, DJI 15mm); the rest is emulator-only. Live view, photos and in-camera raw development. On again at every start. A sign in live view and the menu text show when it is off. EXIF and raw files keep the lens's data. In the release since v0.3.0. See port/docs/lens_correction.md."
     },
     "feature_split": {
       "title": "Split toning: a look's colors for shadows and highlights",
@@ -244,6 +244,28 @@
       "estimated_bytes": 768,
       "status": "emulator-only",
       "notes": "Adds Delete Function (SID 572) under Record Function in B. Button/Dial -> Button Function and routes non-Play Delete press/release + held-key checks to CUSTOM8 (0x02001225)."
+    },
+    "feature_movie_s2": {
+      "title": "Shutter in Video: the shutter button starts and stops a movie",
+      "phase": 3,
+      "tier": "feature",
+      "depends_on": ["feature_custom_buttons"],
+      "conflicts": [],
+      "sections": [4],
+      "estimated_bytes": 4096,
+      "status": "partly checked on the camera",
+      "notes": "Last row of Custom Menu B, Button Function (setting 793, default Stock). Starting, stopping and focusing with the shutter work on the camera (2026-12-23); the rest is emulator-only. In target movie_s2, the release since v0.4.0. See port/docs/shutter_in_video.md."
+    },
+    "feature_movie_s2_noaf": {
+      "title": "Shutter in Video without focusing on half-press (fallback)",
+      "phase": 3,
+      "tier": "feature",
+      "depends_on": ["feature_movie_s2"],
+      "conflicts": [],
+      "sections": [],
+      "estimated_bytes": 0,
+      "status": "emulator-only",
+      "notes": "Leaves out feature_movie_s2's code; no edits of its own. In test target movie_s2_noaf."
     },
     "recovery_force_defaults": {
       "title": "Recovery: refuse saved settings, start from factory defaults",
