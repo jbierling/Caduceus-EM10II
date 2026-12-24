@@ -132,8 +132,8 @@
       "conflicts": [],
       "sections": [0, 2, 3, 4],
       "estimated_bytes": 2048,
-      "status": "emulator-only",
-      "notes": "Verified sid 270 aspect pipeline extension for 21:9 XPan."
+      "status": "partly checked on the camera",
+      "notes": "Verified sid 270 aspect pipeline extension for 21:9 XPan. Moving the AF point in both formats works on the camera (2026-12-24); the rest is emulator-only. See port/docs/aspect_af.md."
     },
     "feature_video_rot": {
       "title": "90-degree vertical video tkhd orientation matrix",
@@ -231,8 +231,8 @@
       "conflicts": [],
       "sections": [0, 1, 3],
       "estimated_bytes": 1536,
-      "status": "emulator-only",
-      "notes": "Enables Panasonic SSC bit-0 aperture-ring polling/decode in Sec 1 and overrides prop_get(0x80ca) in A/M/C(A/M) modes + EV quantization midpoint in Sec 3 when ring != 'A' stop (0x8000)."
+      "status": "partly checked on the camera",
+      "notes": "Enables Panasonic SSC bit-0 aperture-ring polling/decode in Sec 1 and overrides prop_get(0x80ca) in A/M/C(A/M) modes when ring != 'A' stop (0x8000). The nearest EV step is used only then; every other lens keeps the stock steps."
     },
     "feature_custom_buttons": {
       "title": "Remappable Delete button (SID 572 / CUSTOM8) under Button Function",

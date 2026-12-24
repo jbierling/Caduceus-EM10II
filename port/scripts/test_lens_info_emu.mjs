@@ -311,7 +311,7 @@ const cases = {
   },
   section: async (n) => {                                     // what the camera's loader will copy
     const o = await open(n, { stage: false }); const r = o.ok('call:0x6004200d:d0=4'); const d0 = Number((r.result ?? r.call ?? r).regs?.d0 ?? r.d0);
-    assert.equal(d0 >>> 0, 0x60dba000, JSON.stringify(r).slice(0, 300)); o.close();
+    assert.equal(d0 >>> 0, 0x60e01000, JSON.stringify(r).slice(0, 300)); o.close();
     return 'section 4\'s end, which the camera\'s loader asks for, now includes the new code';
   },
 };

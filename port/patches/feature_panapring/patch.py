@@ -22,11 +22,11 @@ SEC3_HOOKS = [
     (0x605B384E, "dd3633acffc00c", "pana_av_hook_384e", "Override prop_get(0x80ca) with Panasonic ring Av (site 2)"),
 ]
 
-# Section 3 1-byte EV step rounding threshold edits (0xfa -> 0x7d)
-EV_STEP_SITES = [
-    (0x605AD507, 0xFA, 0x7D, "Panapring Av 1/3-EV quantization midpoint threshold (250->125)"),
-    (0x605AD526, 0xFA, 0x7D, "Panapring Av 1/2-EV quantization midpoint threshold (250->125)"),
-    (0x605AD543, 0xFA, 0x7D, "Panapring Av 1-EV quantization midpoint threshold (250->125)"),
+# The camera's F-number step routines (every lens): the nearest step only while a Panasonic ring sets the aperture
+EV_HOOKS = [
+    (0x605AD4ED, "81190cadc01b", "pana_ev_third", "Aperture value to 1/3 EV step: nearest step while the Panasonic ring is in use"),
+    (0x605AD511, "81190cadc017", "pana_ev_half",  "Aperture value to 1/2 EV step: nearest step while the Panasonic ring is in use"),
+    (0x605AD531, "180ca000c013", "pana_ev_full",  "Aperture value to 1 EV step: nearest step while the Panasonic ring is in use"),
 ]
 
 
@@ -49,8 +49,10 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
 
     sec3_max = 336
     sec1_max = 1152
+    ev_max = 112
     sec3_at = alloc.allocate("panapring_sec3_code", sec3_max, align=4)
     sec1_at = alloc.allocate("panapring_sec1_code", sec1_max, align=4)
+    ev_at = alloc.allocate("panapring_ev_code", ev_max, align=4)
 
     src = (Path(__file__).resolve().parent / "panapring.s").read_text()
     secs, out_syms = helpers["assemble_multi_asm"](
@@ -58,6 +60,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         regions={
             ".text": (sec3_at, sec3_at + sec3_max),
             ".text_sec1": (sec1_at, sec1_at + sec1_max),
+            ".text_ev": (ev_at, ev_at + ev_max),
         },
         syms={
             "PANA_RING_AV":     state_u + 0x00,
@@ -92,6 +95,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     )
     sec3_blob = secs[".text"]
     sec1_blob = secs[".text_sec1"]
+    ev_blob = secs[".text_ev"]
 
     edits = [
         {
@@ -115,11 +119,18 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             "new": sec1_blob.hex(),
             "why": f"Panapring Sec 1 lens-SSC handshake & ring decode ({len(sec1_blob)} B)",
         },
+        {
+            "kind": "0x100",
+            "addr": f"0x{ev_at:08x}",
+            "expect": "ff" * len(ev_blob),
+            "new": ev_blob.hex(),
+            "why": f"Panapring F-number steps ({len(ev_blob)} B)",
+        },
     ]
 
     allow_sites: list[tuple[int, int]] = []
 
-    for site, exp_hex, sym_name, why in SEC1_HOOKS + SEC3_HOOKS:
+    for site, exp_hex, sym_name, why in SEC1_HOOKS + SEC3_HOOKS + EV_HOOKS:
         exp = bytes.fromhex(exp_hex)
         actual = main_dec[site - base : site - base + len(exp)]
         assert actual == exp, f"unexpected bytes at {site:#x}: {actual.hex()} != {exp_hex}"
@@ -132,18 +143,6 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             "why": why,
         })
         allow_sites.append((site, site + len(exp)))
-
-    for site, exp_b, new_b, why in EV_STEP_SITES:
-        actual = main_dec[site - base]
-        assert actual == exp_b, f"unexpected byte at {site:#x}: {actual:#x} != {exp_b:#x}"
-        edits.append({
-            "kind": "0x100",
-            "addr": f"0x{site:08x}",
-            "expect": f"{exp_b:02x}",
-            "new": f"{new_b:02x}",
-            "why": why,
-        })
-        allow_sites.append((site, site + 1))
 
     return {
         "name": "feature_panapring",

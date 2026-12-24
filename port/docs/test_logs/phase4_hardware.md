@@ -74,6 +74,22 @@ Test build B was not tried. v0.4.0 (`37bd7fca82466b3f99e275239b6c3036f838f08f485
 
 Not reported: manual focus, a half-press during a movie, P, A, S and M, and whether the choice is kept after switching off.
 
+## After v0.4.0: AF point in 65:24 and 21:9 (target `movie_s2`)
+
+Test build 0.4.A (`0875b198f07a3bfd2351e0daf2e8903628f02b9e02ff02f6021593fd60a0f023`), 2026-12-24, user: "That fixes the crash and the camera focuses on the correct point." The grid still showed the rows outside the picture; test build 0.4.C changes that. What was changed: [aspect_af.md](../aspect_af.md).
+
+Test build 0.4.C (`b1f580d428d6af19c0536ebe7d053411628b208fd4c54518361a77e5e51e2337`), 2026-12-24, user, in reply to the request to test it: "Looks good." No details were given.
+
+Not reported: the grid in the viewfinder, a delay when the grid first appears, whether settings are kept after switching off, and whether there was a new `CRASH.BIN`.
+
+## After v0.4.0: F-number steps (feature_panapring)
+
+Test build 0.4.B (`641e2531653643ab0940a8734388c19263f898e303249bb64624e63fe3377fe2`), 2026-12-24, user: "Everything looks good." On v0.4.0 the ring lens showed the same numbers as its marks. Exposure before and after the fix "seemed the same within the limits of my testing", so the fault was probably only in the number shown.
+
+Not reported: individual test steps, and custom modes.
+
+v0.4.1 (`5336ff3bd22b2a6a11747cf917ad88bea7bf71fb58fd95f23ca6a51cacc3dbe7`) has this fix and the one of 0.4.C together. That file has not been on a camera yet.
+
 ---
 
 # Earlier: hardware log, v0.1.0 (never completed)

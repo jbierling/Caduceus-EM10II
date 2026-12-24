@@ -1,10 +1,14 @@
 """feature_aspect_pano: Selectable 65:24 (XPan) and 21:9 photo aspect ratios + LOOKS.BIN crop."""
 from __future__ import annotations
 
+import importlib.util
 import struct
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+_spec = importlib.util.spec_from_file_location("aspect_af_points", HERE / "af_points.py")
+af_points = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(af_points)
 
 # Section 3 aspect_table hook (crop / LV framing box)
 HOOK_SITE = 0x605022EC
@@ -56,7 +60,6 @@ LV2_TABLES = [
 
 # osd_bitmap_get hook in Section 4 (handles custom RIDs 0x7E00..0x7E03)
 BITMAP_GET_SITE = 0x60946516
-BITMAP_GET_RESUME = 0x6094651C
 RID0 = 0x7E00
 GEO = {"A": (50, 38, 4, 6, 42, 26, 5), "B": (64, 48, 5, 8, 54, 33, 7)}
 A_BOX = 0x16
@@ -318,6 +321,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     patch(SUBMENU_DESC + 40, struct.pack("<I", mid_kl_at), "SUBMENU_DESC +40 Middle keylist")
     patch(SUBMENU_DESC + 44, struct.pack("<I", sml_kl_at), "SUBMENU_DESC +44 Small keylist")
 
+    af_syms, af_edits = af_points.build(at, u16, u32, patch, helpers)
+
     # ---- 2) SCP / Live Control PackBits bitmaps & osd_bitmap_get hook ----
     ptrs_at, bmp_edits = _build_packbits_icons(alloc)
     edits.extend(bmp_edits)
@@ -473,13 +478,12 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "    add   d0,a0\n"
         "    retf  [],0\n"
         ".Lstock:\n"
-        "    mov   (0x615f3d14),a0\n"
-        "    jmp   RESUME\n"
+        "    jmp   AF_SYMBOL\n"
     )
     bmp_secs, _ = helpers["assemble_multi_asm"](
         bmp_src,
         regions={".text": (bmp_stub_at, bmp_stub_at + 64)},
-        syms={"PTRS_AT": ptrs_at, "RESUME": BITMAP_GET_RESUME},
+        syms={"PTRS_AT": ptrs_at, "AF_SYMBOL": af_syms["af_symbol"]},
         audit=True,
     )
     edits.append({
@@ -760,10 +764,16 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     assert len(hook_jmp) == 6
     patch(HOOK_SITE, hook_jmp, "hook aspect_table reader 0x605022ec -> aspect_pano_hook", expect=hook_exp)
 
+    # ---- AF point screen ----
+    load_edits, load_sites, ext_ranges = af_points.sec4_ext.load("feature_aspect_pano", helpers)
+    edits += af_edits + load_edits
+    allow += load_sites
+
     return {
         "name": "feature_aspect_pano",
         "edits": edits,
         "allowlisted_sites": allow,
+        "ext_ranges": ext_ranges,
         "symbols": {
             "aspect_pano_hook": hex(out_syms["aspect_pano_hook"]),
             "aspect_pano_select": hex(out_syms["aspect_pano_select"]),
@@ -774,5 +784,6 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
             "aspect_vlist": hex(vlist_at),
             "aspect_menu_list": hex(menu_list_at),
             "aspect_rd_rows": hex(rd_rows_at),
+            **{k: hex(v) for k, v in af_syms.items()},
         },
     }

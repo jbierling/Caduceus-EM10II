@@ -1,4 +1,4 @@
-# User guide (v0.4.0)
+# User guide (v0.4.1)
 
 Which parts have been checked on a real camera is listed in [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
@@ -73,7 +73,7 @@ Custom Menu B > Button Function: set a button to **Lens Corr. (On)**. Each press
 
 ## Shutter in Video
 
-New in 0.4.0. Custom Menu B > Button Function, last row. It works with the mode dial on the movie position; the other modes stay as they are.
+Since 0.4.0. Custom Menu B > Button Function, last row. It works with the mode dial on the movie position; the other modes stay as they are.
 
 | Value | In movie mode |
 | --- | --- |
@@ -101,12 +101,12 @@ Press the button and wait about two seconds. There is no sound or message. The p
 
 ## Other functions
 
-These are also in the firmware. They have been tested in the emulator only.
+These are also in the firmware. Moving the focus point in 65:24 and 21:9 and the aperture ring have been tried on a camera; the rest has been tested in the emulator only.
 
 - **Delete Function** in Custom Menu B > Button Function: gives the Delete button a job in live view.
 - **IR Swap**, a button function: swaps red and blue for infrared photos. Press again to swap back.
-- **65:24 and 21:9** as extra image aspect ratios.
-- **Panasonic aperture ring:** on lenses that have one, the ring sets the aperture in A and M. At its A position the camera sets it as usual.
+- **65:24 and 21:9** as extra image aspect ratios. The focus point grid shows only the points inside the picture. One press past its edge selects all points.
+- **Panasonic aperture ring:** on lenses that have one, the ring sets the aperture in A and M. At its A position the camera sets it as usual. Other lenses work as in the original firmware.
 
 ## Your own looks
 

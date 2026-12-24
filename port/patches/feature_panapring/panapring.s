@@ -15,11 +15,17 @@
  *     and snapshots state into uncached PANA_STATE (20 B).
  *   - Clears PANA_STATE.valid on lens table clear / pointer reset / idle.
  *
- * Section 3 (.text, 2 hooks @ 0x605b273c/384e + 3 EV-step patches @ 0x605ad5..):
+ * Section 3 (.text, 2 hooks @ 0x605b273c/384e):
  *   - Wraps prop_get(0x80ca) at both AE aperture read sites: in Mode A (2),
  *     M (4), or Custom A/M (53..56 submode 4/6) when a verified Panasonic
  *     aperture-ring lens is not in 'A' stop (0x8000), overrides returned Av
  *     with captured PANA_RING_AV.
+ *
+ * F-number steps (.text_ev, 3 routines @ 0x605ad4ed/511/531):
+ *   - The camera's routines that turn an aperture value into the number of a
+ *     1/3, 1/2 or 1 EV step serve every lens. They go up one step only from
+ *     250/256 of the way; the ring's readings get the nearest step (125/256).
+ *     The nearest step is used only while the ring sets the aperture.
  * ============================================================================ */
 
     .equ LENS_CTX_PTR,      0xA1C0004C
@@ -162,6 +168,59 @@ pana_check_mode:
 .Lcm_m:
     mov   4,d0
     ret   [d2],8
+
+/* ============================================================================
+ * Step number of an aperture value (.text_ev), in place of the stock routines.
+ * d0 = value (s16, 256 = 1 EV) -> d0 = step, from 1, 0 for a negative value. The
+ * stock loops give 1 + the smallest n with value * steps <= 256 * n + 250. By jmp
+ * from the entry of a routine called with [d2,d3],8, so ret, not the stock retf:
+ * the calls below change mdr.
+ * ============================================================================ */
+    .section .text_ev,"ax",@progbits
+    .global pana_ev_third
+    .global pana_ev_half
+    .global pana_ev_full
+
+pana_ev_third:
+    mov   3,d1
+    bra   .Lev
+pana_ev_half:
+    mov   2,d1
+    bra   .Lev
+pana_ev_full:
+    mov   1,d1
+.Lev:
+    exth  d0
+    cmp   0,d0
+    blt   .Lev_zero
+    mul   d1,d0
+    add   -16,sp
+    mov   d0,(8,sp)
+    mov   a1,(12,sp)
+    mov   256+255-250,d3
+    mov   (PANA_VALID),d0
+    cmp   1,d0
+    bne   .Lev_step
+    movhu (PANA_RING_AV),d0
+    cmp   0x8000,d0
+    beq   .Lev_step                 /* 'A' stop: the body sets the aperture */
+    call  pana_check_mode,[d2],8
+    cmp   2,d0
+    beq   .Lev_near
+    cmp   4,d0
+    bne   .Lev_step
+.Lev_near:
+    mov   256+255-125,d3
+.Lev_step:
+    mov   (8,sp),d0
+    mov   (12,sp),a1
+    add   16,sp
+    add   d3,d0
+    lsr   8,d0
+    ret   [d2,d3],8
+.Lev_zero:
+    clr   d0
+    ret   [d2,d3],8
 
 /* ============================================================================
  * Section 1 code (.text_sec1) — all 9 lens-SSC hooks

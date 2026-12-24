@@ -21,7 +21,7 @@ Mark II.
 > firmware 1.4 only**. Never install it on any other camera.
 
 > [!NOTE]
-> **Version 0.4.0 is experimental.** It runs on one real camera, where its main features have been tried, some of them
+> **Version 0.4.1 is experimental.** It runs on one real camera, where its main features have been tried, some of them
 > with earlier versions and test builds. Much of the rest has only run in an emulator. See [what was checked](docs/RELEASE_NOTES.md#what-was-checked).
 
 ## Why?
@@ -42,11 +42,11 @@ you make your own. It also adds a few things that owners of old manual lenses wi
   playback information screen.
 - **A list for your manual lenses:** store the name, focal length and aperture of up to ten lenses without
   electronic contacts. The one you mark is written into new photos.
-- **Shutter in Video** *(new in 0.4.0)*: in movie mode, half-press the shutter button to focus, press it fully to start
+- **Shutter in Video** *(since 0.4.0)*: in movie mode, half-press the shutter button to focus, press it fully to start
   recording and again to stop.
 - **Screenshot button:** set a button to save the camera's screen to the card as a PNG file.
 - **A job for the Delete button:** give it a function of its own while you are shooting.
-- **65:24 and 21:9 photo formats:** ultra-wide aspect ratios.
+- **65:24 and 21:9 photo formats:** ultra-wide aspect ratios. You choose among the focus points inside the picture.
 - **Working aperture ring** on Panasonic lenses that have one.
 - **Lens correction button:** turn the camera's distortion and color fringe
   correction off and on again, for every lens. A sign on the screen shows when it is off.
@@ -89,29 +89,29 @@ The next step checks this file and refuses anything other than the official vers
 ### 3. Build your update
 
 ```bash
-python3 port/scripts/build_em10ii.py --from-edits port/releases/v0.4.0/edits.json --dist dist/v0.4.0
+python3 port/scripts/build_em10ii.py --from-edits port/releases/v0.4.1/edits.json --dist dist/v0.4.1
 ```
 
 This takes a minute or so and needs nothing but Python. On Windows, use `python` instead of `python3`.
 
-Your files are now in `dist/v0.4.0/`. The last line printed should end with this checksum:
+Your files are now in `dist/v0.4.1/`. The last line printed should end with this checksum:
 
 ```text
-sha256=37bd7fca82466b3f99e275239b6c3036f838f08f485fbeec2aec98d05dd952fa
+sha256=5336ff3bd22b2a6a11747cf917ad88bea7bf71fb58fd95f23ca6a51cacc3dbe7
 ```
 
 If it does not, do not install the file.
 
 ### 4. Put it on the camera
 
-1. Make a clearly labelled **rescue card** first: copy the `DCOLYMP` folder from `dist/v0.4.0/restore/` to the
+1. Make a clearly labelled **rescue card** first: copy the `DCOLYMP` folder from `dist/v0.4.1/restore/` to the
    top level of a spare SD card.
-2. Copy the **`DCOLYMP`** and **`EM10MOD`** folders from `dist/v0.4.0/` to the top level of your shooting card.
+2. Copy the **`DCOLYMP`** and **`EM10MOD`** folders from `dist/v0.4.1/` to the top level of your shooting card.
 3. With a **full battery** and the camera off, insert the shooting card.
 4. **Hold OK while switching the camera on**, until the orange card light stays on.
 5. **Wait about two minutes.** Do not switch off, open the battery door or remove the card while it writes.
 6. When it has finished, switch the camera off and on again.
-7. *Setup → Firmware* should read **CadOS 0.4.0**.
+7. *Setup → Firmware* should read **CadOS 0.4.1**.
 8. Delete the `DCOLYMP` folder from your shooting card. **Keep `EM10MOD`**, it holds your looks.
 
 Formatting a card in the camera removes `EM10MOD`, so copy it back afterwards. Without it, the camera shows its own
@@ -153,7 +153,7 @@ Looks can be used in two ways, in the same order.
 - In *Custom Menu B → Button Function*, set a button to **Screenshot**. Pictures are saved as `SHOT0000.PNG`,
   `SHOT0001.PNG` and so on, in the top folder of the card.
 
-**Shutter in Video** *(new in 0.4.0)*
+**Shutter in Video** *(since 0.4.0)*
 - In *Custom Menu B → Button Function*, last row, choose **Shutter records**. With the mode dial on the movie position,
   half-press to focus, press fully to start recording, and press fully again to stop.
 - The movie button then does not record in movie mode. It shows **Off**, and pressing it focuses. The shutter button takes no
@@ -185,14 +185,18 @@ If you use **Shutter in Video**, set it to **Stock** first. Insert the rescue ca
   playback, lens data in a photo, and a screenshot. This was seen with 0.2.0 and the test builds before it. With test
   builds made after it, the lens correction button and its sign worked in live view, and photos with a border and with
   grain were saved. With 0.3.0 the glow could be seen in a photo.
-  Shutter in Video worked with the last test build, which differs from 0.4.0 only in the version text: several movies in a
-  row, with and without a half-press first, and with the movie button on Stock. How border and grain look, the tints, sharpness, noise filter and halation, the other looks, the
-  ultra-wide formats, IR swap, the aperture ring, and Shutter in Video with manual focus have not been confirmed on a camera.
+  Shutter in Video worked with the test build that became 0.4.0: several movies in a row, with and without a half-press
+  first, and with the movie button on Stock. The two fixes in 0.4.1 were tried on the camera in separate test builds:
+  moving the focus point in 65:24 and 21:9 works, and with the F-number fix everything looked good. The 0.4.1 file, which
+  has both, has only run in the emulator so far. How border and grain look, the tints, sharpness, noise filter and
+  halation, the other looks, the rest of the ultra-wide formats, IR swap, and Shutter in Video with manual focus have not
+  been confirmed on a camera. With a Panasonic aperture ring, 0.4.0 showed the same numbers as the ring's marks.
 - **Grain, halation, glow and border appear in the saved JPEG**, not in live view or in the review right after the shot.
   Bursts and brackets are taken without them.
 - **Photos with these effects take longer to save.** A photo with glow takes about 6 seconds. If the effects
   take more than about 8 seconds, the photo is saved without them. That may happen when glow is combined with grain or halation.
-- **Coming from 0.2.0? Update.** Its grain and halation may make the camera restart while it saves a photo.
+- **Update from any older version.** Up to 0.4.0, moving the focus point in 65:24 or 21:9 makes the camera restart, and the
+  F-number shown can be one step too high with any lens. In 0.2.0, grain and halation may also make it restart while it saves a photo.
 - **Not everything in a look is applied.** White balance shifts and a border stored in a look are ignored. Looks beyond the
   first 14, such as Glow Only and Clarity Pop, are in Color Creator only and get their colours but no glow or clarity.
 - **If the camera freezes,** take the battery out, wait a few seconds and start again. If it keeps happening, use the

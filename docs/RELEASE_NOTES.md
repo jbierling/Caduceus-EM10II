@@ -1,5 +1,34 @@
 # Release notes: Caduceus for the OM-D E-M10 Mark II
 
+## v0.4.1 (2026-12-24)
+
+For the Olympus OM-D E-M10 Mark II with firmware 1.4 only. Setup > Firmware shows `CadOS 0.4.1`. Still experimental: prepare a second card with the original firmware first ([INSTALL.md](INSTALL.md)). Two fixes, no new functions.
+
+### Fixed since v0.4.0
+
+- **Moving the focus point in 65:24 or 21:9 made the camera restart** ([issue 1](https://github.com/jbierling/Caduceus-EM10II/issues/1)). The camera's list of focus points did not know these two formats. Now the point can be moved, and the grid shows only the five rows inside the picture. All earlier versions have this fault.
+- **F-numbers.** In v0.1.0 to v0.4.0 the camera could show an F-number one step too high, on the screen and in the photo's info, with any lens (for example F5.6 instead of F5.0). F-numbers are now worked out as in the original firmware. Only while a Panasonic aperture ring sets the aperture, in A and M, does the camera go to the nearest step, as before.
+- The crash file `CRASH.BIN` holds the correct value for one of the processor's registers.
+
+### What was checked
+
+**On one E-M10 Mark II**, with test builds: two for the focus point and one for the F-number. **This release has both, and has only run in the emulator so far.**
+
+| Checked on the camera | Result |
+| --- | --- |
+| Moving the focus point in the ultra-wide formats, first test build | No restart, and the camera focuses on the chosen point |
+| The five-row grid, second test build | Looks good |
+| The F-number fix, its own test build | "Everything looks good." Exposure seemed the same before and after, so the fault was probably only in the number shown |
+
+Not reported: the grid in the viewfinder, whether settings are kept after switching off, and the ring in custom modes.
+
+### Known limits
+
+- One press past the edge of the focus point grid selects all points, as the original firmware does in 1:1.
+- The limits of v0.4.0 still apply. Set Shutter in Video to *Stock* before you flash another version without that function, the original firmware too.
+
+The files are the same as for v0.4.0, and `LOOKS.BIN` has not changed.
+
 ## v0.4.0 (2026-12-23)
 
 For the Olympus OM-D E-M10 Mark II with firmware 1.4 only. Setup > Firmware shows `CadOS 0.4.0`. Still experimental: prepare a second card with the original firmware first ([INSTALL.md](INSTALL.md)).

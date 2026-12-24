@@ -370,7 +370,7 @@ RELEASE_TARGET = "movie_s2"
 RELEASE_DOCS = ("RELEASE_NOTES.md", "INSTALL.md", "USER_GUIDE.md")
 STATUS_TEXT = ("emulator-tested; partly checked on one camera with nearly identical test builds "
                "(docs/RELEASE_NOTES.md lists what)")
-FW_VERSION = "0.4.0"                       # shown on Setup -> Firmware; --release refuses any other tag
+FW_VERSION = "0.4.1"                       # shown on Setup -> Firmware; --release refuses any other tag
 
 # Not in TARGETS, so --package-all never ships them: the recovery build (stock plus one change) that resets the camera's
 # settings at every start, and a build to try on the camera.
