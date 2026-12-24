@@ -58,7 +58,10 @@ async function open(name, { block = null, stage = true, late = [], loaded = 'ff'
   const { openSession } = await import(path.join(EMU, 'host/session.mjs'));
   const { symbols, keys } = JSON.parse(fs.readFileSync(SYMS)), sym = Object.fromEntries(Object.entries(symbols).map(([k, v]) => [k, parseInt(v, 16)])), kt = Buffer.from(keys, 'hex');
   const hits = [];
-  const s = await openSession({ model: 'E120', patch: [EDITS], say: () => {}, onRecord: (r) => { if (r.hits) hits.push(...r.hits); assert.ok(!r.hits_dropped, 'trace hits dropped'); } });
+  /* the emulator's lens is an electronic one that reports 25 mm; a manual lens reports none: 0/10 in the photo's record */
+  let cleared = 0, wrote = false;
+  const atStop = (r) => { wrote = !wrote; if (wrote) return `write:${h(+r.stopped.regs.a0 + 2388)}=000000000a000000`; cleared++; return 'resume'; };
+  const s = await openSession({ model: 'E120', patch: [EDITS], say: () => {}, atStop, onRecord: (r) => { if (r.hits) hits.push(...r.hits); assert.ok(!r.hits_dropped, 'trace hits dropped'); } });
   const o = { sym, hits, shots: 0, key: 0 };
   o.ok = (t) => { const q = s.step(t); assert.ok(q.ok, `${name}: ${t}: ${q.error}`); return q; };
   o.do = (...ts) => { for (const t of ts.flatMap((t) => { const m = /^(\w+)\*(\d+)$/.exec(t); return m ? Array(+m[2]).fill(m[1]) : [t]; })) o.ok(t); };
@@ -77,7 +80,8 @@ async function open(name, { block = null, stage = true, late = [], loaded = 'ff'
     const from = new Map([[o.key, null]]), q = [o.key];
     while (q.length && !from.has(to)) { const k = q.shift(); ['up', 'down', 'left', 'right'].forEach((d, i) => { const n = kt.readUInt16LE(10 * k + 2 * i); if (!from.has(n)) { from.set(n, [k, d]); q.push(n); } }); }
     const w = []; for (let k = to; from.get(k); k = from.get(k)[0]) w.unshift(from.get(k)[1]);
-    o.do(...w); o.key = to;
+    for (const k of w) o.do(`${k}:down`, 'wait:50', `${k}:up`, 'wait:150');   // short presses: a held key repeats
+    o.key = to;
   };
   o.type = (str) => { for (const c of str) { let k = 0; while (kt.readUInt16LE(10 * k + 8) !== c.charCodeAt(0)) assert.ok(++k < 91, `no key ${c}`); o.go(k); o.do('ok'); } };
   o.end = () => { o.go(90); o.do('ok'); };
@@ -92,7 +96,7 @@ async function open(name, { block = null, stage = true, late = [], loaded = 'ff'
   o.set = (str) => { o.do('right'); o.dial(str); o.do('ok'); };               // from the field's row
   o.close = () => { const q = s.close(); assert.ok(q.ok, `${name}: ${JSON.stringify(q.errors)}`); };
   o.photo = () => {                                          // the newest file on the card
-    o.do('s1', 's2', 'wait:2000');
+    const n = cleared; o.do(`break:${h(o.sym.lens_exif_gate)}`, 's1', 's2', 'wait:2000', 'break:off'); assert.equal(cleared, n + 1, 'one photo record written');
     const p = JSON.stringify(o.ok('card-ls')).match(/DCIM[^"]*?\.JPG/g).sort().at(-1), f = path.join(TMP, `${name}_${path.basename(p)}`);
     o.ok(`card-get:${p}=${f}`); return fs.readFileSync(f);
   };

@@ -21,7 +21,7 @@ const TO_LAST_ROW = 7;                                          // the two arrow
 const MESSAGE = '0x6068f13a', KEY = { 0: '-', 0x02000100: 'S1', 0x02000101: 'S2', 0x0200000b: 'REC', 0x0200120a: 'REC' };
 /* the routine that carries out a button's function (d0), and the lookup's end; function 9 = lock the focus */
 const DO_FUNC = '0x6091a70f', EVENT = '0x609282fa', AFL = 9;
-const SCREEN = '0x612395fc', LIVE_VIEW = '00530000';             // state of the shooting screens
+const LIVE_VIEW = '00530000', SCREENS = [0x61200000, 0x61280000];  // state of the shooting screens; its object's place changes with the emulator
 const DIAL = { P: 8, Video: 4 };                                // the emulator does not finish a change to A, S or M, stock firmware or not
 
 async function open(name, patch) {
@@ -34,12 +34,16 @@ async function open(name, patch) {
   o.shot = (t) => o.ok(`shot:${path.join(TMP, `${name}_${++o.shots}_${t}.png`)}`);
   o.close = () => { const q = s.close(); assert.ok(q.ok, `${name}: ${JSON.stringify(q.errors)}`); };
   o.do('wait:1500'); assert.equal(o.value(), 0, 'Stock is the default');
+  /* the one object with -1 and then the state 0x5100 (P) before anything is pressed */
+  const at = []; for (let a = SCREENS[0]; a < SCREENS[1]; a += 4096) { const b = Buffer.from(o.ok(`read:0x${a.toString(16)}:4096`).hex, 'hex'); for (let i = 4; i < 4096; i += 4) if (b.readUInt32LE(i) === 0x5100 && b.readUInt32LE(i - 4) === 0xffffffff) at.push(a + i); }
+  assert.equal(at.length, 1, 'the shooting screen\'s state is found once'); o.screen = `0x${at[0].toString(16)}`;
   return o;
 }
 
 /* every key set given to the camera after a change to the mode, a visit to the menu, two full presses and the movie button */
 async function keys(name, patch, value, dial) {
   const o = await open(name, patch); if (value) o.do(`SET:${SID}=${value}`);
+  o.do(`switch:mode_dial=${dial === DIAL.P ? DIAL.Video : DIAL.P}`, 'wait:5000');           // so that the change to the mode is one
   o.do('menu', 'wait:300', 'menu', 'wait:500', `trace:${MESSAGE}:stack=12`);
   const seen = [];
   for (const q of o.do(`switch:mode_dial=${dial}`, 'wait:5000', 'menu', 'wait:300', 'menu', 'wait:800', 's1', 's2', 'wait:1500', 's1', 's2', 'wait:1500', 'rec', 'wait:1000')) {
@@ -63,7 +67,7 @@ async function half(n) {
   const run = async (name, patch, value, dial, before = []) => {
     const o = await open(`${n}_${name}`, patch); if (value) o.do(`SET:${SID}=${value}`);
     o.do(`switch:mode_dial=${dial}`, 'wait:5000', 'menu', 'wait:300', 'menu', 'wait:800', ...before, `trace:${DO_FUNC},${EVENT}`);
-    const screen = () => o.ok(`read:${SCREEN}:4`).hex, out = [];
+    const screen = () => o.ok(`read:${o.screen}:4`).hex, out = [];
     for (const keys of [['s1:down', 'wait:600'], ['s1:up', 'wait:600'], ['s1:down', 's2:down', 'wait:300'], ['s2:up', 's1:up', 'wait:600'], ['rec:down', 'wait:300'], ['rec:up', 'wait:600']]) {
       const hits = o.do(...keys).flatMap((q) => q.hits ?? []);
       out.push({ keys: keys[0], funcs: hits.filter((h) => h.regs.pc === DO_FUNC).map((h) => parseInt(h.regs.d0, 16)), first: hits.find((h) => h.regs.pc === EVENT)?.regs.d0, live: screen() === LIVE_VIEW });
