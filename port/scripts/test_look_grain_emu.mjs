@@ -34,7 +34,7 @@ const h = (x) => '0x' + (x >>> 0).toString(16), run = (cmd, args) => spawnSync(c
 
 function prepare() {
   fs.mkdirSync(TMP, { recursive: true });
-  for (const t of ['lens_info', 'caduceus_both_full_ux']) {
+  for (const t of ['precap_osd', 'caduceus_both_full_ux']) {
     const r = run('python3', ['port/scripts/build_em10ii.py', '--module', t, '--emit-edits', edits(t), '--verify-determinism']); assert.equal(r.status, 0, r.stderr);
   }
   fs.rmSync(CARD, { force: true });
@@ -49,16 +49,16 @@ def lm(n):
         r=bb(c,d,h);H.update(r.get('symbols',{}));return r
     mod.build=w;return mod
 b.load_patch_module=lm
-c=json.loads(b.CFG_PATH.read_text());b.build_modules(c,b.check_stock_and_decode(c)[2][0x100]['dec'],list(b.TARGETS['lens_info']),film_entry='both')
+c=json.loads(b.CFG_PATH.read_text());b.build_modules(c,b.check_stock_and_decode(c)[2][0x100]['dec'],list(b.TARGETS['precap_osd']),film_entry='both')
 print(json.dumps(H))`]);
   assert.equal(r.status, 0, r.stderr); fs.writeFileSync(SYMS, r.stdout);
 }
 
-async function open(name, { looks = true, target = 'lens_info', settings = true, card = true, files = [] } = {}) {
+async function open(name, { looks = true, target = 'precap_osd', settings = true, card = true, files = [], device } = {}) {
   const { openSession } = await import(path.join(EMU, 'host/session.mjs'));
   const sym = Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(SYMS))).map(([k, v]) => [k, parseInt(v, 16)])), hits = [];
   const img = path.join(TMP, `${name}_${process.pid}.card`); fs.copyFileSync(CARD, img);
-  const s = await openSession({ model: 'E120', patch: [edits(target)], ...(card ? { card: img, cardPut: [...(looks ? [`EM10MOD/LOOKS.BIN=${LOOKS}`] : []), ...files.map((f) => `${f}=${LOOKS}`)] } : {}), say: () => {}, atStop: (rec) => globalThis.ATSTOP?.(rec) ?? 'resume', onRecord: (r) => { if (r.hits) hits.push(...r.hits.map((x) => ({ ...x, pc: (parseInt(x.pc, 16) + 0x10021020) >>> 0 }))); } });
+  const s = await openSession({ model: 'E120', ...(device ? { device } : {}), patch: [edits(target)], ...(card ? { card: img, cardPut: [...(looks ? [`EM10MOD/LOOKS.BIN=${LOOKS}`] : []), ...files.map((f) => `${f}=${LOOKS}`)] } : {}), say: () => {}, atStop: (rec) => globalThis.ATSTOP?.(rec) ?? 'resume', onRecord: (r) => { globalThis.ONRECORD?.(r); if (r.hits) hits.push(...r.hits.map((x) => ({ ...x, pc: (parseInt(x.pc, 16) + 0x10021020) >>> 0 }))); } });
   const o = { sym, hits, shots: 0 };
   o.ok = (t) => { const q = s.step(t); assert.ok(q.ok, `${name}: ${t}: ${q.error}`); return q; };
   o.do = (...ts) => { for (const t of ts.flatMap((t) => { const m = /^(\w+)\*(\d+)$/.exec(t); return m ? Array(+m[2]).fill(m[1]) : [t]; })) o.ok(t); };
@@ -122,6 +122,29 @@ function png(file) {
 /* the module's own record: files written, last result (0 = written), made from a copy */
 const shotState = (o) => { const b = o.read(o.sym.shot_state, 32); return { busy: b.readUInt32LE(4), usb: b.readUInt32LE(8), written: b.readUInt32LE(24), result: b.readUInt32LE(28), lent: o.u32(o.sym.shot_state + 32) }; };
 
+/* SAVING on the display while a screenshot is written: the sign is read from the menu layer's memory, the emulator's own picture leaves it out */
+async function signStudio(n, opt) {
+  const o = await open(n, opt), at = o.sym.shot_state, vram = () => [2, 3].map((i) => (o.u32(0x618c8484 + 4 * i) & 0x1fffffff | 0xa0000000) >>> 0), SIGN = at + 4500;
+  const signs = () => [0, 1].map((k) => { const b = o.read(SIGN + 16 * k, 16); return { x: b.readUInt32LE(0), y: b.readUInt32LE(4), was: b.readUInt32LE(8) & 255, ink: b.readUInt32LE(12) }; });
+  /* the sign as text: # where the white is, null if anything else is there */
+  const text = (buf, g) => { const rows = []; for (let y = 0; y < 22; y++) { let r = ''; for (let x = 0; x < 84; x++) { const v = buf[(g.y + y) * 896 + g.x + x]; if (v !== g.ink >> 8 && v !== (g.ink & 255)) return null; r += v === g.ink >> 8 ? '#' : '.'; } rows.push(r); } return rows.join('\n'); };
+  const shown = () => { const a = (o.u32(0xa1c1a070) & 0x1fffffff | 0xa0000000) >>> 0, buf = o.read(a, 896 * 480); for (const g of signs()) if (g.ink) { const t = text(buf, g); if (t) return { ...g, t }; } return null; };
+  const layers = () => vram().map((a) => o.read(a, 896 * 480));
+  let seq = 0, picture = null;
+  const take = (why, lent, size = [720, 480], key = 'rec', during = () => {}) => {
+    const before = layers(); let seen = 0, blank = 0, gaps = 0, first = null, turns = 0; o.do(`${key}:down`);
+    while (shotState(o).busy && turns++ < 600) { const g = shown(), st = shotState(o); if (g) { if (!first) { first = { ...g, turns }; o.shot(`${why}_saving`); } seen++; gaps += blank; blank = 0; } else if (st.busy) blank++; during(turns); o.do('wait:5'); }
+    o.do(`${key}:up`, 'wait:600');
+    const st = shotState(o); assert.deepEqual([st.busy, st.written, st.result, st.lent], [0, ++seq, 0, lent], why); assert.ok(first, `${why}: the sign shows`); if (process.env.DBG) console.log(why, 'seen', seen, 'missing in between', gaps, 'after it went', blank, 'at', first.x, first.y, 'after', first.turns);
+    picture ??= first.t; assert.equal(first.t, picture); assert.deepEqual(signs().map((g) => g.ink), [0, 0]); const file = path.join(TMP, `${n}_${why}.png`); o.ok(`card-get:SHOT${String(seq - 1).padStart(4, '0')}.PNG=${file}`); const p = png(file); assert.deepEqual([p.w, p.h], size);
+    return { before, after: layers(), first, seen, blank, gaps, p };
+  };
+  const same = (r, why) => r.after.forEach((b, i) => { let bad = 0; for (let y = r.first.y; y < r.first.y + 22; y++) for (let x = r.first.x; x < r.first.x + 84; x++) if (b[y * 896 + x] !== r.before[i][y * 896 + x]) bad++; assert.equal(bad, 0, `${why}: buffer ${i} is as before where the sign was`); });
+  /* in the file: one color where the sign stood on the monitor */
+  const clean = (r, why) => { let bad = 0; const at0 = 3 * (r.first.y * 720 + r.first.x); for (let y = 0; y < 22; y++) for (let x = 0; x < 84; x++) for (let c = 0; c < 3; c++) if (Math.abs(r.p.px[at0 + 3 * (y * 720 + x) + c] - r.p.px[at0 + c]) > 2) bad++; assert.equal(bad, 0, `${why}: the sign is not in the file`); };
+  return { o, take, same, clean, shown, layers, signs, vram };
+}
+
 const SLEEP = 0x6006992f, COUNT = 0xa0db1000, GRAINED = 'develop face encode', STOCK = 'one-pass';
 const cases = {
   photo: async (n) => {                                     // full size, the camera's own route code
@@ -174,6 +197,7 @@ const cases = {
     check('raw file', W.JOB, { file: 3 }); check('Color Creator', W.MODE, { pm: 9 }); check('its own sequence', W.DRIVE, { seq: 3 });
     for (const [p, v, what] of [[0x8391, 1, 'burst'], [0x85f1, 1, 'AE bracket'], [0x96c1, 1, 'flash bracket'], [0x96e2, 3, 'focus bracket']]) { const [on, off] = set(p, v); check(what, W.DRIVE, { setup: on }, off); }
     check('no memory set aside', W.HEAP, { setup: () => o.write(IMG_MODE, '0000') }, () => o.write(IMG_MODE, '0100'));
+    check('the small memory of Natural set aside', W.HEAP, { setup: () => o.write(IMG_MODE, '0200') }, () => o.write(IMG_MODE, '0100'));
     check('memory unusable', W.HEAP, { setup: () => o.write(IMG_STATE, '0200') }, () => o.write(IMG_STATE, '0000'));
     for (const m of ['03000000', '00010000', '10000000']) check(`blocks ${m} in use`, W.BUSY, { setup: () => o.write(POOL + 4, m) }, () => o.write(POOL + 4, '00000000'));
     const one = o.develop({ size: 7, setup: () => o.write(POOL + 4, '01000000') }); assert.equal(one.seen, GRAINED, 'the photo\'s own raw block is fine'); o.write(POOL + 4, '00000000');
@@ -261,6 +285,35 @@ const cases = {
     for (const v of [0, 1, 77, 128, 200, 254, 255]) { const flat = scene(642, 210, () => v); for (const share of [461, 563, 666, 768, 870, 1420]) assert.ok(run(flat, 642, 210, share).equals(flat), `an even area of ${v} stays`); }
     o.close(); return 'softening and clarity match the rule in every byte for five picture sizes, also cut-off cells at the edges; colors and even areas stay, nothing outside the picture changes';
   },
+  helpers: async (n) => {                                   // glow shared with processors 1 and 2, which the emulator does not run: stand-ins for the camera's "run this there"
+    const o = await open(n), POST = 0x60071b71, AT = 0x60e0f000, HEAD = 0xa0e0f800, at = 0x70000000, work = 0x71000000, out = []; o.noSleep();
+    /* now: runs it at once under the other number. queue: keeps it; sleep, in place of the pause, runs the oldest one, twice. leave: answers that it left the part.
+     * no: cannot. Source of each: assembler in port/docs/look_grain.md, section 9 */
+    const CODE = {
+      now: '015080f1d194f1e5f0f100015080dff028',
+      queue: 'f1d5fca104f8e0a0f011f81504f81108210cfc8404f8e0a000dff028',
+      sleep: '305080a000c93dfca400f8e0a0fca504f8e0a0a1c82ef1e0280cfc8100f8e0a0f80008015080f8fef0430cf004f82004f0f15c0cf004f82004f0f1f8fe100001508000df0000',
+      leave: '71f81110f81114f8111800dff028',
+      no: '80ffdff028',
+    };
+    const jump = (from, to) => { const b = Buffer.from([0xdc, 0, 0, 0, 0]); b.writeInt32LE(to - from, 1); o.write(from, b); };
+    Object.values(CODE).forEach((c, i) => o.write(AT + 128 * i, c)); const place = (k) => AT + 128 * Object.keys(CODE).indexOf(k);
+    const way = (k) => { jump(POST, place(k)); o.write(o.sym.still_fw_flush, 'df0000'); if (k === 'queue') jump(o.sym.still_fw_sleep, place('sleep')); else o.write(o.sym.still_fw_sleep, 'df0000'); const q = Buffer.alloc(8); q.writeUInt32LE(HEAD + 16, 0); q.writeUInt32LE(HEAD + 16, 4); o.write(HEAD, q); };
+    const counts = () => { const b = o.read(o.sym.still_fx_state + 60, 8); return [b.readUInt32LE(0), b.readUInt32LE(4)]; };
+    for (const [w, height, pitch] of [[2592, 700, 5248], [2562, 385, 5184], [1282, 170, 2624], [646, 90, 1344]]) {
+      const img = Buffer.alloc(pitch * (height + 1)); for (let i = 0, r = 7; i < img.length; i++) { r = (r * 1103515245 + 12345) & 0x7fffffff; const x = (i % pitch) >> 1, y = Math.floor(i / pitch); img[i] = i & 1 ? r >> 16 : x > 300 && x < 420 && y > 60 && y < 130 ? 255 : (x * 7 + y * 3 + (r >> 20)) & 127; }
+      for (const share of [563, 1260]) {
+        const run = (k) => { way(k); o.write(at, img); o.call(o.sym.still_fx_soft, { d0: at, d1: pitch }, { frame: [0, 0], stack: [0, 0, w | height << 16, work, share, 0, 0, 0], limit: 200000000 }); return [o.read(at, img.length), ...counts()]; };
+        const [want, none, all] = run('no'); assert.equal(none, 0); assert.ok(!want.equals(img));
+        for (const k of ['now', 'queue', 'leave']) {
+          const [got, helped, alone] = run(k), i = got.findIndex((v, j) => v !== want[j]); assert.equal(i, -1, `${k}, ${w} x ${height}, ${share}: byte ${i} is ${got[i]}, not ${want[i]}`);
+          assert.equal(helped + alone, all, `${k}: every part once`); assert.ok(k === 'leave' ? helped === 0 : helped > 0, k); if (w === 2592 && share === 563) out.push(`${k} ${helped} of ${all}`);
+        }
+      }
+    }
+    way('now'); const w = 2592, h0 = 300, pitch = 5200; o.write(at, Buffer.alloc(pitch * h0, 90)); o.call(o.sym.still_fx_soft, { d0: at, d1: pitch }, { frame: [0, 0], stack: [0, 0, w | h0 << 16, work, 563, 0, 0, 0], limit: 200000000 }); assert.equal(counts()[0], 0, 'rows that share a cache line are not shared out');
+    o.close(); return `the same picture in every byte whether the helpers do their part at once, late and twice, or not at all (parts done by them: ${out.join(', ')})`;
+  },
   pauses: async (n) => {                                    // the effects let other tasks run, and give up in time
     const o = await studio(n), out = [], set = (v, base = word(1, 1)) => o.setWord(base, false, word1(v));
     const code = o.read(0x60da9000, 0x3000), limit = code.indexOf('00127a00', 0, 'hex'); assert.ok(limit > 0 && code.indexOf('00127a00', limit + 1, 'hex') < 0, 'the time limit in the code');
@@ -274,9 +327,12 @@ const cases = {
     assert.deepEqual(o.hits.slice(at).map((x) => x.pc), [LOCK, FLUSH, UNLOCK], 'interrupts are off while the cache is emptied');
     set({ glow: 3 }); o.write(0x60da9000 + limit, '00000000'); const slow = go({ size: 7 }); assert.deepEqual([slow.seen, slow.why, slow.added, slow.fallback, slow.mark], ['develop face one-pass', W.SLOW, 0, 1, 0]);
     o.write(0x60da9000 + limit, '00127a00'); assert.equal(go({ size: 7 }).seen, GRAINED, 'the next photo is fine again');
+    const post = o.read(0x60071b71, 8), run = () => o.u32(o.sym.still_fx_state + 52), before = run();   // a helper that takes a part and never answers: cpucall_post writes "taken" only
+    o.write(0x60071b71, '71f8111000dff028'); o.write(0x60da9000 + limit, '40420f00'); const hung = go({ size: 7 }); assert.deepEqual([hung.seen, hung.why, hung.fallback], ['develop face one-pass', W.SLOW, 1], 'a helper that hangs'); assert.ok(run() > before, 'helpers are told to stop');
+    o.write(0x60071b71, post); o.write(0x60da9000 + limit, '00127a00'); assert.equal(go({ size: 7 }).seen, GRAINED, 'and the photo after that');
     o.write(o.J + 0x44, '0220'); o.write(o.J + 0xdf, '00'); o.write(o.sym.still_fx_state + 4, Buffer.from(new Uint32Array([o.J]).buffer)); o.write(o.sym.still_fx_state + 12, '01');
     for (const [kind, want] of [['0110', 1], ['0220', 0]]) { o.write(o.J + 0x44, kind); assert.equal(parseInt(o.call(o.sym.still_fx_route, { d0: o.J }, { frame: [0, 0] }).regs.d0), want, `job kind ${kind}`); }
-    o.close(); return `full-size photos: ${out.join('; ')}; past the time limit the photo is developed without effects, and a later job of another kind at the same address stays stock`;
+    o.close(); return `full-size photos: ${out.join('; ')}; past the time limit, also because a helper hangs, the photo is developed without effects, and a later job of another kind at the same address stays stock`;
   },
   border: async (n) => {                                    // the pixels: a frame of even width, the rest untouched
     const o = await open(n), at = 0x70000000, PART = [983, 1966, 2949, 3932, 4915]; o.noSleep();
@@ -456,6 +512,40 @@ print(json.dumps([[l['name'],l.get('split')] for l in s.STARTER_LOOKS]))`]).stdo
     put(o.sym.shot_state + 8, 1); none('a USB cable was seen'); o.close();
     return 'picture colors, second layer, viewfinder size, numbering after files already there; nothing with HDMI, without a card, in movie mode or after a USB cable';
   },
+  shot_sign: async (n) => {
+    const { o, take, same, clean } = await signStudio(n);
+    o.do('SET:48=959', 's1', 'wait:9000');
+    for (const [why, lent, keys] of [['live', 1, []], ['info', 1, ['info']], ['info2', 1, ['info']], ['info3', 1, ['info']], ['info4', 1, ['info']], ['panel', 1, ['s1', 'ok']], ['menu', 1, ['ok', 'menu']], ['list', 1, ['right', 'down', 'right']], ['play', 0, ['menu', 'menu', 'menu', 's1', 's2', 'wait:1500', 'play', 'wait:800']], ['play_info', 0, ['info']]]) {
+      o.do(...keys, 'wait:800'); const r = take(why, lent); same(r, why); clean(r, why); assert.equal(r.gaps, 0, `${why}: missing in between`); assert.ok(r.blank <= 14, `${why}: gone ${r.blank * 5} ms too early`);
+    }
+    o.close(); return 'shows in live view, control panel, menus and playback, is not in the files, and leaves the screen as it was';
+  },
+  shot_sign_finder: async (n) => {
+    const { o, take, same } = await signStudio(n, { device: 'evf' }); o.do('SET:48=959', 's1', 'wait:9000');
+    for (const [why, keys] of [['live', []], ['menu', ['menu']]]) { o.do(...keys, 'wait:800'); const r = take(why, 1, [1024, 768]); same(r, why); assert.equal(r.gaps, 0); assert.ok(r.first.x + 84 <= 640, 'inside the 640 columns the viewfinder shows');
+      const x0 = Math.ceil(r.first.x * 1.6) + 1, y0 = Math.ceil(r.first.y * 1.6) + 1; let bad = 0; for (let y = y0; y < y0 + 33; y++) for (let x = x0; x < x0 + 132; x++) for (let c = 0; c < 3; c++) if (Math.abs(r.p.px[3 * (y * 1024 + x) + c] - r.p.px[3 * (y0 * 1024 + x0) + c]) > 2) bad++; assert.equal(bad, 0, `${why}: the sign is not in the file`); }
+    o.close(); return 'shows in the viewfinder, inside its picture, and is not in the files';
+  },
+  shot_sign_moves: async (n) => {                           // other screens are opened while the file is written
+    const { o, take, shown, layers, signs, vram } = await signStudio(n); o.do('SET:48=959', 's1', 'wait:9000');
+    /* what the same screens leave in the two buffers without a screenshot */
+    const walk = [['menu', 12], ['down', 20], ['menu', 28], ['info', 36]], seenOn = new Set();
+    const r = take('moves', 1, [720, 480], 'rec', (turn) => { for (const [k, at] of walk) if (turn === at) { o.do(`${k}:down`, 'wait:5', `${k}:up`); } if (shown()) seenOn.add(o.u32(0xa1c1a070)); });
+    if (process.env.DBG) console.log('gaps', r.gaps, 'seen', r.seen, 'buffers', seenOn.size);
+    assert.equal(seenOn.size, 2, 'seen in both buffers'); assert.ok(r.gaps <= 6, `missing for ${r.gaps * 5} ms in all`);
+    /* nothing of it stays: no two rows of the sign's colors where it was */
+    o.do('wait:300'); layers().forEach((b, i) => { const a = b.subarray(r.first.y * 896); let ink = 0; for (let y = 0; y < 22; y++) for (let x = r.first.x; x < r.first.x + 84; x++) if (a[y * 896 + x] === (r.first.ink & 255)) ink++; assert.ok(ink < 40, `buffer ${i}: ${ink} points of the sign's ground left`); });
+    o.shot('after'); o.close(); return 'comes back at once on every screen opened meanwhile, in both buffers, and nothing of it stays';
+  },
+  shot_sign_card: async (n) => {                            // when it goes, the card has the whole file
+    const { o, take, vram } = await signStudio(n); o.do('SET:48=959', 's1', 'wait:9000'); const r = take('first', 1), a = (o.u32(0xa1c1a070) & 0x1fffffff | 0xa0000000) >>> 0;
+    const word = a + (r.first.y + 0) * 896 + r.first.x, stops = []; let step = 0;
+    globalThis.ATSTOP = () => step++ % 2 ? 'resume' : 'card-ls'; globalThis.ONRECORD = (rec) => { if (rec.token === 'card-ls') stops.push(rec.card.find((f) => /^SHOT0001/.test(f.path))?.size ?? null); };
+    o.ok(`break:mem:${h(word)}:4:w`); o.do('rec:down'); for (let i = 0; i < 600 && shotState(o).written < 2; i++) o.do('wait:5'); o.do('rec:up', 'wait:600'); o.ok('break:off'); globalThis.ATSTOP = globalThis.ONRECORD = undefined;
+    if (process.env.DBG) console.log('file size at each write of the sign', stops);
+    const whole = o.ok('card-ls').card.find((f) => /^SHOT0001/.test(f.path)).size; assert.ok(whole > 1036800); assert.equal(stops.length, 2, 'drawn once, taken away once'); assert.deepEqual(stops, [null, whole]);
+    o.close(); return 'no file yet when the sign appears; the whole file when it goes';
+  },
   page: async (n) => {                                      // by key presses
     const o = await open(n); o.setWord(0);
     o.do('s1', 'menu', 'right', 'down*2', 'right', 'down*11'); o.shot('list'); o.do('right', 'wait:200'); o.shot('look');
@@ -529,7 +619,8 @@ print(json.dumps([[l['name'],l.get('split')] for l in s.STARTER_LOOKS]))`]).stdo
 };
 
 const args = process.argv.slice(2);
-if (args[0] === '--one') console.log(`PASS ${args[1]}: ${await cases[args[1]](args[1])} (emulator-only)`);
+if (args[0] === '--prepare') prepare();                     // build only; then --one CASE
+else if (args[0] === '--one') console.log(`PASS ${args[1]}: ${await cases[args[1]](args[1])} (emulator-only)`);
 else {
   prepare();
   const todo = args.length ? [...args] : Object.keys(cases); let bad = 0;

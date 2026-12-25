@@ -26,7 +26,7 @@ const run = (cmd, args) => spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8' })
 
 function prepare() {
   fs.mkdirSync(TMP, { recursive: true });
-  let r = run('python3', ['port/scripts/build_em10ii.py', '--module', 'lens_info', '--emit-edits', EDITS, '--verify-determinism']);
+  let r = run('python3', ['port/scripts/build_em10ii.py', '--module', 'precap_osd', '--emit-edits', EDITS, '--verify-determinism']);
   assert.equal(r.status, 0, r.stderr);
   r = run('python3', ['-c', `import sys,json;sys.path.insert(0,'port/scripts')
 import build_em10ii as b
@@ -73,7 +73,7 @@ async function open(name, { block = null, stage = true, late = [], loaded = 'ff'
   o.edit = () => ({ head: o.text(20), fields: [21, 22, 23, 24].map(o.text) });
   o.vars = () => { const b = o.read(VARS, 20); return { cur: b.readUInt32LE(0), field: b.readUInt32LE(4), confirm: b.readUInt32LE(8), stores: b.readUInt32LE(12), refused: b.readUInt32LE(16) }; };
   o.block = (v = RAM) => o.read(v + BLOCK, LEN);
-  o.menuA = () => { o.do('menu', 'left', 'down*3', 'right', 'right', 'down*12'); };
+  o.menuA = () => { o.do('menu', 'left', 'down*3', 'right', 'right', 'down*13'); };
   o.openList = () => { o.menuA(); o.do('right'); };
   /* the stock keyboard: shortest way over its own key table {up, down, left, right, character}; 90 = END */
   o.go = (to) => {
@@ -258,7 +258,7 @@ const cases = {
   photo: async (n) => {                                       // no mark, then the mark set with the camera's keys, then taken away
     const o = await open(n, { block: encode(lenses, 0) }), a = jpegTiff(o.photo());
     o.openList(); o.do('ok', 'menu', 'menu', 'menu', 'wait:500'); assert.equal(decode(o.block()).selected, 1); const b = jpegTiff(o.photo());
-    o.do('menu', 'right', 'down*12', 'right', 'ok'); o.shot('unmarked');       // the menu opens where it was left
+    o.do('menu', 'right', 'down*13', 'right', 'ok'); o.shot('unmarked');       // the menu opens where it was left
     assert.equal(decode(o.block()).selected, 0); o.do('menu', 'menu', 'menu', 'wait:500'); const c = jpegTiff(o.photo()); o.close();
     assert.deepEqual(lensOf(b), HELIOS); assert.deepEqual(lensOf(c), lensOf(a)); assert.equal(a['exif:a434'], ''); assert.deepEqual(a['exif:920a'], ['0/10']);
     const same = (x) => { const y = others(x); for (const k of Object.keys(y)) if (/:(132|9003|9004|929[0-2]|927c)$/.test(k)) delete y[k]; return y; };
@@ -311,7 +311,7 @@ const cases = {
   },
   section: async (n) => {                                     // what the camera's loader will copy
     const o = await open(n, { stage: false }); const r = o.ok('call:0x6004200d:d0=4'); const d0 = Number((r.result ?? r.call ?? r).regs?.d0 ?? r.d0);
-    assert.equal(d0 >>> 0, 0x60e01000, JSON.stringify(r).slice(0, 300)); o.close();
+    assert.equal(d0 >>> 0, 0x60e10000, JSON.stringify(r).slice(0, 300)); o.close();
     return 'section 4\'s end, which the camera\'s loader asks for, now includes the new code';
   },
 };

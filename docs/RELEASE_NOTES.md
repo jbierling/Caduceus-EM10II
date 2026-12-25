@@ -1,5 +1,43 @@
 # Release notes: Caduceus for the OM-D E-M10 Mark II
 
+## v0.5.0 (2026-12-25)
+
+For the Olympus OM-D E-M10 Mark II with firmware 1.4 only. Setup > Firmware shows `CadOS 0.5.0`. Still experimental: prepare a second card with the original firmware first ([INSTALL.md](INSTALL.md)).
+
+### New since v0.4.1
+
+- **Pre-capture**, a button function: in sequential H Silent, hold the shutter button halfway and the camera keeps the last six photos in memory. Press fully and they are saved, followed by the burst. Off at every start.
+- **Battery percentage** below the camera's battery sign.
+- **Live Info**, a row in Custom Menu A and a button function: focus distance, depth of field and a focus meter at the left of live view.
+- **SAVING** shows on the screen while a screenshot is written.
+- **Glow is faster:** a photo with glow is saved in 2 to 3 seconds instead of about 6. The picture is the same.
+
+### What was checked
+
+**On one E-M10 Mark II**, with this release and test builds before it. The last test build differs from the release only in the version text.
+
+| Checked on the camera | Result |
+| --- | --- |
+| Pre-capture with a look (Velvia 50), this release | A burst of 10 photos |
+| The same, last test build | Bursts of 10 and 11 photos |
+| A single photo with the same look, last test build | Has the glow and the look's name |
+| Pre-capture without a look, and letting go without a full press, earlier test builds | About 10 photos; nothing saved |
+| Pre-capture in manual focus, earlier test build | Six photos |
+| Faster glow, battery percentage, Live Info and the SAVING sign, earlier test builds | Work; not reported screen by screen |
+
+**Only in the emulator so far:** pre-capture with RAW, and that it stays out of the way in other drive modes. Not reported: how exact the battery percentage, focus distance and depth of field are, the focus meter in manual focus, and the viewfinder.
+
+### Known limits
+
+- Pre-capture needs sequential H Silent, S-AF or MF, flash off and Noise Reduct. off. Its photos have the look's colors, but no glow, grain, halation or border, as in every burst.
+- In one earlier test build, pre-capture bursts with a look had only 4 or 5 photos. This has not been seen in the builds after it, but the cause was not found.
+- The battery percentage is worked out from the voltage and is not calibrated for this camera. It needs a valid `LOOKS.BIN`.
+- Live Info needs a lens with electronics for focus distance and depth of field.
+- If a button is set to Pre-capture or Live Info, give it another function before you flash another version, the original firmware too: other versions do not know these functions. What they do with them has not been tried.
+- The limits of v0.4.1 still apply.
+
+`LOOKS.BIN` has not changed.
+
 ## v0.4.1 (2026-12-24)
 
 For the Olympus OM-D E-M10 Mark II with firmware 1.4 only. Setup > Firmware shows `CadOS 0.4.1`. Still experimental: prepare a second card with the original firmware first ([INSTALL.md](INSTALL.md)). Two fixes, no new functions.

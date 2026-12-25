@@ -5,6 +5,8 @@
  * line by line and writes the file. The copy goes into the first block of the camera's own picture memory, borrowed through
  * the camera's own calls and only while no photo needs it. In playback, or when the block is in use, the layers are read
  * straight from the display's memory; nothing is borrowed then.
+ * "SAVING" stands on the display from the press until the file is closed. It is drawn into the memory of the uppermost menu
+ * layer, at a place that is all one color, so it can be taken out of the picture, and off the display, exactly.
  * Nothing is written while a USB cable is in, or later in a power-on in which one was seen: the camera's idea of the card
  * may then be out of date.
  *
@@ -60,6 +62,9 @@ typedef unsigned int u32;
 #define PRIM_BLOCK0 0xA33E8C00u
 #define RAM_FROM 0x01200000u		/* above the program */
 
+#define SIGN_W 84u			/* pixels, one byte each */
+#define SIGN_H 22u
+
 #define BUF_SIZE 0x4000u		/* the most malloc gives */
 #define STACK_SIZE 0x2000u
 
@@ -87,6 +92,11 @@ struct osd {
 	u32 at, pitch;
 	const u8 *pal;
 };
+struct sign {				/* the last one drawn into a buffer of the layer */
+	u32 x, y;
+	u32 was;			/* four pixels of what was there */
+	u32 ink;			/* colors 0xiigg, ink and ground; 0 = none drawn */
+};
 struct state {
 	int task;			/* 0 = not made yet */
 	volatile u32 busy;
@@ -100,7 +110,9 @@ struct state {
 	struct osd osd[3];		/* from the bottom to the top */
 	u8 pal[320 * 4];
 	u8 row[3 * 1024];
+	struct sign sign[2];		/* for each buffer */
 };
+_Static_assert(sizeof(struct state) <= 0x1200 - 4, "patch.py: STATE_AT");
 extern struct state ST;
 
 struct key { u16 code, prop, element; };
@@ -335,6 +347,136 @@ static void wait_shown(void)
 	}
 }
 
+/* --- the sign --- */
+
+static u32 sign_word(const struct sign *g, u32 x, u32 y)		/* four pixels of it */
+{
+	static const u8 font[7][6] = {		/* SAVING, 5 x 7, drawn twice as large; the highest bit is on the left */
+		{ 0x0E, 0x0E, 0x11, 0x0E, 0x11, 0x0E }, { 0x11, 0x11, 0x11, 0x04, 0x19, 0x11 }, { 0x10, 0x11, 0x11, 0x04, 0x19, 0x10 },
+		{ 0x0E, 0x1F, 0x11, 0x04, 0x15, 0x17 }, { 0x01, 0x11, 0x11, 0x04, 0x13, 0x11 }, { 0x11, 0x11, 0x0A, 0x04, 0x13, 0x11 },
+		{ 0x0E, 0x11, 0x04, 0x0E, 0x11, 0x0F },
+	};
+	u32 i, v = 0, c, cy = (y - 4) / 2;
+
+	for (i = 0; i < 4; i++) {
+		c = (x + i - 6) / 2;
+		c = cy < 7 && c < 36 && c % 6 < 5 && font[cy][c / 6] >> (4 - c % 6) & 1 ? g->ink >> 8 : g->ink & 255;
+		v |= c << 8 * i;
+	}
+	return v;
+}
+
+enum { PLAIN, STANDS, DRAW, ERASE };
+
+/* PLAIN: is it all one color there? STANDS: is the sign there, whole? ERASE: only where it still stands */
+static int sign_do(u32 at, u32 pitch, const struct sign *g, int what)
+{
+	u32 x, y;
+
+	if (!g->ink)
+		return 0;
+	at += g->y * pitch + g->x;
+	for (y = 0; y < SIGN_H; y++, at += pitch)
+		for (x = 0; x < SIGN_W; x += 4) {
+			u32 w = what == PLAIN ? g->was : sign_word(g, x, y);
+
+			if (what == DRAW)
+				R32(at + x) = w;
+			else if (what == ERASE) {
+				if (R32(at + x) == w)
+					R32(at + x) = g->was;
+			} else if (R32(at + x) != w)
+				return 0;
+		}
+	return 1;
+}
+
+static int sign_fits(u32 a, struct sign *g)
+{
+	g->was = R32(a + g->y * OSD_PITCH + g->x);
+	return g->was == (g->was & 255) * 0x01010101u && sign_do(a, OSD_PITCH, g, PLAIN);
+}
+
+static u32 sign_colors(void)		/* a white and a black that cover what is below; 0 = none */
+{
+	const volatile u8 *c = (const volatile u8 *)OSD_PALETTE;
+	u32 i, ink = 0, ground = 0;
+
+	for (i = 0; i < 256; i++, c += 4) {
+		if (c[3] < 31)
+			continue;
+		if (!ink && c[0] > 200 && c[1] > 200 && c[2] > 200)
+			ink = i;
+		if (!ground && c[0] < 40 && c[1] < 40 && c[2] < 40)
+			ground = i;
+	}
+	return ink && ground ? ink << 8 | ground : 0;
+}
+
+/* One of the two buffers of the uppermost menu layer; 0 = not as we know it */
+static u32 sign_buffer(u32 b)
+{
+	u32 h = R32(GPI_LAYER_VRAM + 4 * (2 + b)), a = h && ram(h) ? R32(h) : 0;
+
+	return a && ram(a) ? UNCACHED(a) : 0;
+}
+
+/* Called again and again while we work: the camera changes between the two buffers and may draw another screen */
+static void sign_show(void)
+{
+	struct sign g;
+	u32 a = R32(OSD_SHADOW), b, k;
+
+	if (!a || !ram(a))
+		return;
+	a = UNCACHED(a);
+	b = a != sign_buffer(0);
+	if (b && a != sign_buffer(1))
+		return;
+	for (k = 0; k < 2; k++)
+		if (sign_do(a, OSD_PITCH, &ST.sign[k], STANDS)) {	/* perhaps the camera has copied it from the other one */
+			if (ST.sign[k].x != ST.sign[b].x || ST.sign[k].y != ST.sign[b].y)
+				sign_do(a, OSD_PITCH, &ST.sign[b], ERASE);
+			ST.sign[b] = ST.sign[k];
+			return;
+		}
+	for (k = 0; k < 2; k++)
+		sign_do(a, OSD_PITCH, &ST.sign[k], ERASE);
+	if (!(k = sign_colors()))
+		return;
+	g = ST.sign[ST.sign[b].ink ? b : b ^ 1];	/* where it was before, if that can be */
+	if (g.ink) {
+		g.ink = k;
+		if (sign_fits(a, &g))
+			goto found;
+	}
+	g.ink = k;
+	for (g.y = 4; g.y + SIGN_H <= 480; g.y += 12)		/* else from the top right corner on */
+		for (g.x = (ST.w == 1024 ? 640 : 720) - SIGN_W - 8; g.x < 720; g.x -= 32)
+			if (sign_fits(a, &g))
+				goto found;
+	return;
+found:
+	ST.sign[b] = g;
+	sign_do(a, OSD_PITCH, &g, DRAW);
+}
+
+static void sign_hide(void)
+{
+	u32 i, a;
+
+	if (!ST.sign[0].ink && !ST.sign[1].ink)
+		return;
+	for (i = 0; i < 8; i++) {		/* twice: the camera may just be copying one buffer to the other */
+		a = sign_buffer(i & 1);
+		if (a)
+			sign_do(a, OSD_PITCH, &ST.sign[i >> 1 & 1], ERASE);
+		if (i == 3)
+			fw_sleep(60);
+	}
+	ST.sign[0].ink = ST.sign[1].ink = 0;
+}
+
 /* May the first picture block be used now? own = we hold it already */
 static int block_ok(u32 own)
 {
@@ -415,6 +557,10 @@ static void copy_all(u32 to)
 		if (ST.osd[i].at) {
 			ST.osd[i].at = end;
 			ST.osd[i].pitch = 720;
+			if (i == 2) {
+				sign_do(end, 720, &ST.sign[0], ERASE);
+				sign_do(end, 720, &ST.sign[1], ERASE);
+			}
 			end += 720 * 480;
 		}
 	fw_flush();
@@ -452,6 +598,21 @@ static FAST void pic_line(const struct pic *p, int y)
 	}
 }
 
+/* A line of the uppermost menu layer, straight from the display's memory, without our sign */
+static const u8 *unsigned_line(u32 *to, u32 from, u32 y)
+{
+	const struct sign *g;
+	u32 x;
+
+	for (x = 0; x < 720; x += 4)
+		to[x / 4] = R32(from + x);
+	for (g = ST.sign; g < ST.sign + 2; g++)
+		for (x = 0; g->ink && y - g->y < SIGN_H && x < SIGN_W; x += 4)
+			if (to[(g->x + x) / 4] == sign_word(g, x, y - g->y))
+				to[(g->x + x) / 4] = g->was;
+	return (const u8 *)to;
+}
+
 /* One layer over the line. Most of a layer is one see-through color, so equal neighbors are skipped fast. */
 static FAST void osd_line(const struct osd *o, u32 y)
 {
@@ -459,10 +620,15 @@ static FAST void osd_line(const struct osd *o, u32 y)
 	const u8 *pal = o->pal;
 	u32 evf = ST.w == 1024, colors = pal == ST.pal ? 256 : 32, x8 = 0, step = evf ? 5 : 8, clear = 256;
 	u8 *d = ST.row, *end = d + 3 * ST.w;
+	u32 line[180];
 
 	if (!o->at)
 		return;
-	s = (const volatile u8 *)(o->at + o->pitch * (evf ? y * 5 >> 3 : y));
+	if (evf)
+		y = y * 5 >> 3;
+	s = (const volatile u8 *)(o->at + o->pitch * y);
+	if (!ST.lent && colors == 256)
+		s = unsigned_line(line, (u32)s, y);
 	for (; d < end; d += 3, x8 += step) {
 		u32 i = s[x8 >> 3], a, k;
 		const u8 *c;
@@ -578,6 +744,7 @@ static int write_file(u32 lent)
 		}
 		if (!send())
 			return 3;
+		sign_show();
 		fw_sleep(1);			/* the rest of the camera gets its turn */
 	}
 	return 0;
@@ -593,16 +760,10 @@ static int shoot(void)
 	fw_flush();				/* nothing of the write buffer left in the cache */
 	if (!fw_mounted())
 		return 10;
-	n = number();
-	if (n > 9999)
-		return 11;
 	wait_shown();
 	if (!layers())
 		return 12;
-	path_of(path, n);
-	ST.fp = fw_open(path, wr);
-	if (!ST.fp)
-		return 13;
+	sign_show();				/* at once; then the picture, before anything that takes time */
 	if (block_ok(0) && !fw_block_get(&id)) {
 		if ((id & 255) == 1 && fw_block_at(id) == PRIM_BLOCK0) {
 			lent = 1;
@@ -611,16 +772,24 @@ static int shoot(void)
 			fw_block_free(id);
 	}
 	ST.lent = lent;
-	r = write_file(lent);
+	n = number();
+	path_of(path, n);
+	if (n > 9999)
+		r = 11;
+	else if (!(ST.fp = fw_open(path, wr)))
+		r = 13;
+	else {
+		r = write_file(lent);
+		if (fw_close(ST.fp) && !r)
+			r = 14;
+		if (r && !ST.usb_seen && fw_mounted())
+			fw_remove(path);
+	}
 	if (lent)
 		fw_block_free(id);
-	if (fw_close(ST.fp) && !r)
-		r = 14;
-	if (r) {
-		if (!ST.usb_seen && fw_mounted())
-			fw_remove(path);
+	sign_hide();				/* the file is closed: the card can be taken out */
+	if (r)
 		return r;
-	}
 	ST.next = n + 1;
 	ST.written++;
 	return 0;

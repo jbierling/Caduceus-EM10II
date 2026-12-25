@@ -34,8 +34,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     secs, sym = helpers["assemble_multi_asm"](
         (HERE / "still_fx.gen.s").read_text() + (HERE / "glue.s").read_text(),
         regions={".text": (CODE_AT, RODATA_AT), ".rodata": (RODATA_AT, STATE_AT), ".stubs": (stubs_at, stubs_at + STUBS_MAX)},
-        syms={"_FX": STATE_AT | 0x40000000, "E120_EXEC_HELPER": EXEC_HELPER, "E120_FACE": FACE, "E120_BEAUTY": BEAUTY,
-              "E120_SRC_YC": 0x604F8B93, "E120_FLUSH": 0x6007F577, "E120_TASK_SLEEP": 0x6006992F, "E120_IRQ_LOCK": 0x60088483,
+        syms={"_FX": (STATE_AT & 0x3FFFFFFF) | 0xA0000000, "E120_EXEC_HELPER": EXEC_HELPER, "E120_FACE": FACE, "E120_BEAUTY": BEAUTY,
+              "E120_SRC_YC": 0x604F8B93, "E120_FLUSH": 0x6007F577, "E120_TASK_SLEEP": 0x6006992F, "E120_IRQ_LOCK": 0x60088483, "E120_CPUCALL": 0x60071B71,
               "E120_IRQ_UNLOCK": 0x600884CC, "E120_SECTION_LOADED": 0xA1C18044,
               "FX_SIGN_AT": sec4_ext.sign_at("feature_still_fx"), "FX_SIGN": sec4_ext.SIGN,
               "E120_PROP_GETTER": int(cfg["services"]["prop_getter"], 16), **{h[3]: h[4] for h in HOOKS}},
@@ -63,7 +63,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
                       "why": f"Photo effects: {why}"})
         sites.append((site, site + len(old)))
     keep = ("fx_exec_hook", "fx_route_hook", "fx_face_hook", "fx_beauty_hook", "_fx_grain", "_fx_halo", "_fx_soft", "_fx_border", "_fx_exec", "_fx_route", "_fx_face",
-            "_fx_beauty", "_fw_sleep", "_fw_flush")
+            "_fx_beauty", "_fw_sleep", "_fw_flush", "_fw_post", "_fx_help")
     return {
         "name": "feature_still_fx",
         "edits": edits,

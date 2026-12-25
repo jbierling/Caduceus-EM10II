@@ -24,7 +24,7 @@ The camera normally goes from raw to JPEG in one hardware pass. Its e-Portrait m
 
 A photo stays completely stock (one pass) unless **all** of these hold: a new JPEG; grain or halation to add; picture mode Natural in its record (looks in ART places); no burst, bracket or special sequence; the block's heap is planned and usable; no other raw picture in memory, and its own not in a block the heap is about to claim. The heap check matters: without the heap the block would be at address 0 and the camera would freeze. If the face detection fails or the picture is not as expected after the first pass, "not found" makes the camera develop the untouched raw in one pass.
 
-- **Memory planning:** `rec_plan` (`0x604f9b9d`) sets the heap aside for ART modes. It reads the picture mode at `0x604f9f03`, which `feature_caduceus` therefore leaves alone.
+- **Memory planning:** `rec_plan` (`0x604f9b9d`) sets the heap aside for ART modes. It reads the picture mode at `0x604f9f03`, which `feature_caduceus` therefore leaves alone, except while pre-capture is ready ([precap.md](precap.md)).
 - **Color Creator looks** (picture mode 9) get no grain: fenykl has shown the route on a camera for Natural only.
 - **Raw files** never have grain. In RAW+JPEG the JPEG can have it.
 
@@ -105,3 +105,90 @@ Reading and writing all pixels alone took fenykl 1.9 s on this camera model [C],
 **First trial of 0.3.0 (camera, user, 2026-12-23,** `bd2589c1be364509733ab56a418177231dc106ca6462d40655c1207b930afeb7`**):** a photo with glow took about 4 seconds. Off, Bloom and Bloom+ looked the same. That build's glow (109 million instructions) spread light by only about 40 pixels (standard deviation) of 4608 and with the Mark IV's strengths, 14 and 27 percent: too little to see on the camera's screen. A simulation showed the same. Changed since: wider, on squares, only brighter, 25 and 45 percent. **The new glow (v0.3.0) was tried on the camera the same day:** the user sees the difference in a photo, and saving takes about 6 seconds. The user finds it good enough for now and may refine it later.
 
 How much of those 6 seconds is the effect is not measured. Glow together with grain or halation may pass the limit of 8 seconds; the photo is then developed without effects. Not tried on a camera.
+
+## 9. Glow on three processors (test build 0.4.D) [E]
+
+**Tried on the camera (user, 2026-12-24):** test build 0.4.D "works well", and saving finishes in 2-3 seconds; v0.3.0 took about 6. Which Glow settings were used was not reported, and neither were the other points of the test (Clarity, several photos in a row, Glow with Grain, Wi-Fi). Those are emulator-only. The rule for the pixels has not changed: the picture is the same in every byte.
+
+**Why:** the glow's work is per pixel, and processors 1 (Wi-Fi) and 2 (live view) have little to do while a photo is saved. fenykl's grain does the same on this camera model: 14.6 s on CPU 0 alone, now shared [C, their note]. Idea and rules for the caches are from fovea (`sdk/projects/main/main_grain_em10ii.c`, MIT, see NOTICE); the code is our own.
+
+**How** (`feature_still_fx/still_fx.c`)
+- Two rounds: measure the cells (parts of 8 rows of cells), then change the picture (parts of 64 rows). The blur of the cells in between is small and stays on CPU 0.
+- CPU 0 gives each helper up to two parts ahead with the stock `cpucall_post` (`0x60071b71`: a0 function, a1 argument, d0 processor). The stock tasks `CPUCALL_CPU1` and `CPUCALL_CPU2` run them (priority 51, 1024 bytes of stack; ours uses about 250). CPU 0 does parts itself meanwhile, and at the end those nobody has begun. So a busy or sleeping helper costs time, never pixels.
+- Parts are short, so other requests of the camera to those tasks wait for two parts at most.
+- **Taken or cancelled:** the helper writes `taken`, then reads `cancel`; CPU 0 writes `cancel`, then reads `taken`. If both happened, the helper answers `left` and CPU 0 does the part.
+- **Caches** are separate for each processor. Requests and the module's state are in uncached memory, the cells are written uncached, a helper empties its cache before and after each part. Parts must not share a cache line: if the picture's address or row length is not a multiple of 64, CPU 0 works alone.
+- **Time limit:** still 8 seconds. When it is over, helpers stop at the next row; CPU 0 waits up to one more second for them, then the photo is developed without effects.
+- Grain, halation and border still run on CPU 0 alone.
+
+**Fault corrected on the way:** the module's state was meant to be uncached, but its address was made with `| 0x40000000`, which changes nothing for `0x60......` addresses. It did no harm while only CPU 0 used it. Uncached is `(address & 0x3fffffff) | 0xa0000000`.
+
+**Time:** 2-3 seconds instead of about 6 for saving a photo, counted by the user. How much of it is the glow is not measured.
+
+**Emulator:** it runs CPU 0 only. Case `helpers` puts these stand-ins in place of `cpucall_post` (`now`, `queue`, `leave`, `no`) and of our sleep (`sleep`):
+
+```
+.equ CORE,0x8050
+.equ HEAD,0xa0e0f800
+.equ TAIL,0xa0e0f804
+now:   # run at once as that core
+ mov d0,(CORE)
+ mov a0,d1
+ mov a1,a0
+ mov d1,a1
+ calls (a1)
+ clr d0
+ mov d0,(CORE)
+ ret [d2,d3,a2,a3],40
+.balign 128
+queue:
+ mov a1,d1
+ mov (TAIL),a1
+ mov a0,(a1)
+ mov d1,(4,a1)
+ mov d0,(8,a1)
+ add 12,a1
+ mov a1,(TAIL)
+ clr d0
+ ret [d2,d3,a2,a3],40
+.balign 128
+sleep:   # core 0: the oldest request runs, twice
+ mov (CORE),d0
+ cmp 0,d0
+ bne 1f
+ mov (HEAD),d0
+ mov (TAIL),d1
+ cmp d0,d1
+ beq 1f
+ mov d0,a0
+ add 12,d0
+ mov d0,(HEAD)
+ mov (8,a0),d0
+ mov d0,(CORE)
+ add -16,sp
+ mov a0,(12,sp)
+ mov (a0),a1
+ mov (4,a0),a0
+ calls (a1)
+ mov (12,sp),a0
+ mov (a0),a1
+ mov (4,a0),a0
+ calls (a1)
+ add 16,sp
+ clr d0
+ mov d0,(CORE)
+1: clr d0
+ ret [],0
+.balign 128
+leave:   # says that it left every part
+ mov (a1),d0
+ mov d0,(16,a1)
+ mov d0,(20,a1)
+ mov d0,(24,a1)
+ clr d0
+ ret [d2,d3,a2,a3],40
+.balign 128
+no:
+ mov -1,d0
+ ret [d2,d3,a2,a3],40
+```

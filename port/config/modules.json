@@ -176,8 +176,8 @@
       "conflicts": [],
       "sections": [1, 4],
       "estimated_bytes": 12288,
-      "status": "emulator-only",
-      "notes": "Custom Menu B, Button Function: Fn1, Fn2, Fn3, movie button, Delete, L-Fn. Writes SHOTnnnn.PNG to the top folder of the card from live view, menus and playback. On the camera so far: one playback information screen (2026-12-22, build bda2c489). See port/docs/screenshot.md."
+      "status": "partly checked on the camera",
+      "notes": "Custom Menu B, Button Function: Fn1, Fn2, Fn3, movie button, Delete, L-Fn. Writes SHOTnnnn.PNG to the top folder of the card from live view, menus and playback. On the camera so far: one playback information screen (2026-12-22, build bda2c489), and the SAVING sign (2026-12-25, test build 0.4.W, not reported screen by screen). See port/docs/screenshot.md."
     },
     "feature_lens_corr": {
       "title": "Button function Lens Correction: distortion and color fringe correction off for every lens",
@@ -189,6 +189,17 @@
       "estimated_bytes": 6336,
       "status": "partly checked on the camera",
       "notes": "On and off in live view works on the camera, and the sign was seen there (2026-12-23, DJI 15mm); the rest is emulator-only. Live view, photos and in-camera raw development. On again at every start. A sign in live view and the menu text show when it is off. EXIF and raw files keep the lens's data. In the release since v0.3.0. See port/docs/lens_correction.md."
+    },
+    "feature_precap": {
+      "title": "Button function Pre-capture: photos from just before the full shutter press",
+      "phase": 3,
+      "tier": "feature",
+      "depends_on": ["feature_ir_swap", "feature_lens_corr", "feature_custom_buttons"],
+      "conflicts": [],
+      "sections": [4],
+      "estimated_bytes": 16384,
+      "status": "partly checked on the camera",
+      "notes": "Saving the early frames and letting them go works on the camera (2026-12-24 and 25, JPEG, S-AF and MF); RAW and the rest are emulator-only. Off at every start; until its button is pressed the shooting code is the original one. Silent sequential H, S-AF or MF, flash and long-exposure noise reduction off. From fovea (MIT). Bursts cannot run in the emulator. In the release since v0.5.0. See port/docs/precap.md."
     },
     "feature_split": {
       "title": "Split toning: a look's colors for shadows and highlights",
@@ -266,6 +277,17 @@
       "estimated_bytes": 0,
       "status": "emulator-only",
       "notes": "Leaves out feature_movie_s2's code; no edits of its own. In test target movie_s2_noaf."
+    },
+    "feature_osd": {
+      "title": "Battery percentage below the battery sign; Live Info: focus meter, focus distance and depth of field in live view",
+      "phase": 3,
+      "tier": "feature",
+      "depends_on": ["feature_ir_swap", "feature_lens_corr"],
+      "conflicts": [],
+      "sections": [4],
+      "estimated_bytes": 32768,
+      "status": "partly checked on the camera",
+      "notes": "The percentage goes with the camera's battery sign and needs a valid LOOKS.BIN. Live Info is a button function and a Custom Menu A row; the setting is kept. Works on the camera (2026-12-25); manual focus and the accuracy of the numbers are not reported. The battery percentage is not calibrated for this camera. From fovea (MIT). In the release since v0.5.0. See port/docs/osd.md."
     },
     "recovery_force_defaults": {
       "title": "Recovery: refuse saved settings, start from factory defaults",

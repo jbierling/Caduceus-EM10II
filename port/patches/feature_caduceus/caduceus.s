@@ -191,6 +191,23 @@ cad_pm_get:
     mov  d2,d0
     ret  [d2,d3],12
 
+.if ENABLE_PRECAP
+/* The same for the photo memory planner at 0x604f9f03, but only while feature_precap asks for it: the camera sets 8 of its 12 raw
+ * picture blocks aside for ART modes, 3 for Natural. The word is in section 4, which loads after the planner's section. */
+cad_pm_plan:
+    movbu (E120_SECTION_LOADED),d1
+    and  8,d1
+    beq  1f
+    mov  (E120_PRECAP_PLAN),d1
+    cmp  1,d1
+    bne  1f
+    clr  d1
+    jmp  cad_pm_get
+1:
+    clr  d1
+    jmp  E120_PROP_GETTER
+.endif
+
 /* Same, for the shot-record fill at 0x60237dc1. The caller keeps the record pointer at (16,sp),
  * i.e. (28,sp) here. Stores look+1 in the unused record byte 19175 and clears the stock ART
  * add-effect / mono-filter bytes that were read for this filter just before. */

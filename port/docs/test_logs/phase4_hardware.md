@@ -92,6 +92,72 @@ v0.4.1 (`5336ff3bd22b2a6a11747cf917ad88bea7bf71fb58fd95f23ca6a51cacc3dbe7`) has 
 
 ---
 
+## After v0.4.1: pre-capture (target `precap`)
+
+Test build 0.4.J (`248540dd495ad8b8c820d7a7e3f7b8bff3ac636d7cc87b5cd462ce06ff3dc0cf`), 2026-12-24, user: "Looks good.", and "Yes" to the question whether it was flashed and the steps were done, whether a full press saved about six photos from before it, and whether letting go at half-press saved nothing. The steps are JPEG, S-AF, mode P. Not reported: RAW, manual focus, the exact number of early photos, the settings it must stay out of.
+
+## After v0.4.1: glow on three processors
+
+| Test build | SHA-256 | Seen (user) |
+| --- | --- | --- |
+| 0.4.D | `6f8ca9316bbe57cac6b60168b317d7c050a398235cbb1de10446fc86069b6a33` | 2026-12-24: "That works well, and finishes in 2-3 seconds" (about 6 seconds before). What was changed: [look_grain.md](../look_grain.md), section 9 |
+
+Not reported: which Glow settings, Clarity, several photos in a row, Glow with Grain, Wi-Fi afterwards.
+
+---
+
+## After v0.4.1: battery percentage and Live Info (target `osd`)
+
+Test build 0.4.Q (`10f943be9bf948bed4eb54041790ff8ccf00ec45cada32a9d8e73d1aa9045c71`), 2026-12-24, user: "Works well". Not reported one by one: the percentage with a full battery and when the camera's own warning starts, the viewfinder, focus distance and depth of field against real distances, the bar in manual focus, the setting after a power-off. Changed after it, at the user's wish: the menu row opens a list of Off and On.
+
+Test build 0.4.R (`f77342acb07ca120b8028ba2fc2d6073e32e2569ea861b9a572334d4a9d1d65f`), 2026-12-25, user: "Looks good.", and "Yes, works on camera." to the question whether the Off/On list was seen on the camera.
+
+---
+
+## After v0.4.1: the three together (target `precap_osd`)
+
+Test build 0.4.V (`ec78337feeaa0f2170b13ee646163b4e9e80fe4857e7f7ab8bc5ded2238398f9`, the same file was on the card), 2026-12-25, user: "As far as I can tell, everything worked as it should." Not reported step by step.
+
+Seen in the 45 photos and the movie on the card (JPEG, S-AF, lens 15 mm):
+
+- All 45 photos open, none has stripes or blocks. No `CRASH.BIN`. The movie's header reads normally (4.3 s, 1920x1080, 50 fps); it was not played.
+- 12 single photos. The glow is plain in the two that show the same scene as a burst (darkest tenth of the picture at 25 of 255, 3 in the burst).
+- Four pre-capture bursts. The camera's own frame numbers start at 13, 21, 13 and 5, so earlier frames were let go as intended. No number is missing inside a burst.
+- Files per burst: 14, 8, 6 and 5. **Open:** by the code, a burst whose first frames were let go saves at least 7 (six held and the one that commits). Why two have fewer is not known.
+
+Later the same day, user:
+
+- "I just tested pre-capture in MF. It captured 6 photos. Seems to work." On the card: `PC251849` to `PC251854`, all MF, frame numbers 13 to 18, so one fewer than the code should give, as above.
+- A burst while a glow photo is being saved: "You can't change to H mode while a file is saving, so this is hard/impossible to test." A glow photo while a burst is being saved: "Same."
+
+- After one more burst with a quick tap, the menu text: "Still says "Pre-capture (On)"." So the module's own checks found nothing wrong in that burst; the number of files was not reported.
+
+Test build 0.4.X (`66bac1f319cd252587a9489bc3975644dd95161132a97ff88e5254a1115e2ff5`, 0.4.W plus counts in the menu), 2026-12-25, user: "I didn't see any text like "Held 6" under the Pre-capture text. It looks like the first quick burst saved four photos, 2nd six photos, 3rd seven photos." On the card: five bursts of 4, 6, 6, 11 and 5 files that begin with frame 1, 5, 5, 9 and 5, look Velvia 50.
+
+Not reported: RAW. **Short bursts:** cause found by reading the code, see [precap.md](../precap.md), "With a look only the last one to three photos were held".
+
+Same build, picture mode Natural without a look, user: "Done, it 10-11 pictures per burst." On the card: 10, 11 and 11 files that begin with frame 12, 12 and 4. So nothing is dropped without a look. The repair for looks is in test build 0.4.Y.
+
+Test build 0.4.Y (`5b2d71bd37c9dfd142bfbcd66026d6e9646fce43cc49e65cd4b5639cfca6e92a`, the same file was on the card), 2026-12-25, user: "Done, files are on the card. 9-11 photos per burst." On the card: bursts of 9, 11, 10 and 11 files that begin with frame 13, 12, 16 and 8, and three single photos. **All of them have picture mode Natural and no look name**, so they show that Natural still works on this build, not that the repair for looks does. Bursts with a look, and glow after them: still to be tested.
+
+Same build with a look (Velvia 50), 2026-12-25, user: "Done, 4-5 photos per burst." On the card: bursts of 5, 5, 4 and 4 files that begin with frame 13, 13, 17 and 13. Not cured. One single photo with the look taken after them, with Pre-capture on, was opened and has the glow.
+
+Test build 0.4.Z (`1e254ea587bdb8dc7ae765d50baf57f8eb990870e42843ead48990637fd2337e`), 2026-12-25, user: "10 photos during the first burst." On the card: Velvia 50 bursts of 10, 10 and 11 files that begin with frame 18, 11 and 10, one Natural burst of 10. The numbers in the photos are the same for the look and Natural: six held at the full press, memory plan 0, never fewer than 2 frames to spare, nothing dropped early (D 0, Z 0).
+
+Same build, a Natural burst and then two with Velvia 50, 2026-12-25, user: "looks like 10 per burst." On the card: 10, 10 and 10 files, six held each time, D 0, Z 0.
+
+Test build 0.5.A (`b780030c49a277dc101a6f938e7bb28ddf5493ef9f6d10f34f19fe2b0c950088`), 2026-12-25, user: "Tested in camera. 10 the first burst, 11 the second." On the card: 10 and 11 files with Velvia 50 and one single photo with it; no test numbers in the comments, no CRASH.BIN.
+
+v0.5.0 (`74dda9f6c6be160d3a47ee646c21b8cdf7013b006a6ca9bf7ee7acfe547b4d68`) is 0.5.A with another version text; no other byte of the edits differs. 2026-12-25, user: "Test on camera and 10 picture burst." On the card: this file, 10 files in one pre-capture burst with Velvia 50 and one single photo, no CRASH.BIN.
+
+## After v0.4.1: SAVING while a screenshot is written (target `precap_osd`)
+
+Test build 0.4.W (`d8cf442be46a9cb67b316d3891738e453815aa7d71042160a97f99e9a8d9da3b`, 0.4.V plus the sign), 2026-12-25, user, in reply to the request to test it: "Tested on camera, looks good."
+
+Not reported: the individual test steps, how many seconds the sign stays. See [screenshot.md](../screenshot.md).
+
+---
+
 # Earlier: hardware log, v0.1.0 (never completed)
 
 **Camera Target:** Olympus OM-D E-M10 Mark II (`E120`, Stock Firmware `v1.4`)  

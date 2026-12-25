@@ -126,6 +126,21 @@ _fw_sleep:
     call E120_TASK_SLEEP,[d2],8
     ret  [],4
 
+/* int fw_post(request, core): the stock way to run a function on another processor; that function gets the request in a0 */
+.global _fw_post
+_fw_post:
+    add  -4,sp
+    mov  d0,a1
+    mov  fx_help_entry,a0
+    mov  d1,d0
+    call E120_CPUCALL,[d2,d3,a2,a3],40
+    ret  [],4
+fx_help_entry:
+    add  -16,sp
+    mov  a0,d0
+    calls _fx_help
+    ret  [],16
+
 /* void fx_row(u32 *p, u32 *end, const u16 *step, const int *noise) */
 .global _fx_row
 _fx_row:

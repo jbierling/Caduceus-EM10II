@@ -137,7 +137,7 @@ const CASES = {
   async menu(n) {
     const o = await open(n); o.do(`SET:47=${IR_SWAP}`, 'menu', 'left', 'down*3', 'right', 'down', 'right', 'right', 'right'); o.shot('before');
     o.do('down'); o.shot('lens_correction'); o.do('ok'); o.shot('list'); assert.equal(o.ok('setting:47').setting?.value, LENS, 'the place after IR Swap');
-    o.do('right', 'down'); o.shot('next'); o.do('ok'); assert.equal(o.ok('setting:47').setting?.value, 0x3bf, 'then Screenshot'); o.close();
+    o.do('right', 'down*3'); o.shot('next'); o.do('ok'); assert.equal(o.ok('setting:47').setting?.value, 0x3bf, 'then Screenshot'); o.close();
     return 'the row after IR Swap chooses it; Screenshot follows';
   },
 };
@@ -147,7 +147,7 @@ if (process.env.LENS_CORR_CHILD) {
   console.log(`- ${names[0]}: PASS (${await CASES[names[0]](names[0])})`);
 } else {
   fs.mkdirSync(TMP, { recursive: true });
-  const r = spawnSync('python3', ['port/scripts/build_em10ii.py', '--module', 'lens_corr', '--emit-edits', EDITS, '--verify-determinism'], { cwd: ROOT, encoding: 'utf8' });
+  const r = spawnSync('python3', ['port/scripts/build_em10ii.py', '--module', 'precap_osd', '--emit-edits', EDITS, '--verify-determinism'], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
   const runs = (names.length ? names : Object.keys(CASES)).map((c) => new Promise((done) => {
     const p = spawn(process.execPath, [ME, c], { env: { ...process.env, LENS_CORR_CHILD: '1' }, stdio: ['ignore', 'pipe', 'pipe'] }); let t = '';

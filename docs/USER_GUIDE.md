@@ -1,4 +1,4 @@
-# User guide (v0.4.1)
+# User guide (v0.5.0)
 
 Which parts have been checked on a real camera is listed in [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
@@ -50,7 +50,7 @@ Shooting Menu 1 > Picture Mode, press **right** on a look. Press right or OK on 
 - **Tint and Amount** work together: a tint without an amount keeps the look's strength, or is medium if the look has none. An amount without a tint keeps the look's color, and does nothing if the look has no color. Off in either one turns it off.
 - **Border** covers the edges of the photo (1.5 to 7.5 percent of the short side); the photo keeps its size.
 - **Noise Filter** on *Look*: many looks ask for less noise reduction than the camera's Standard, mostly the ones with grain.
-- **Saving takes longer** with grain, halation, glow or border. A photo with glow takes about 6 seconds. If the effects take more than about 8 seconds, the photo is saved without them; that may happen when glow is combined with grain or halation.
+- **Saving takes longer** with grain, halation, glow or border. A photo with glow takes 2 to 3 seconds. If the effects take more than about 8 seconds, the photo is saved without them; that may happen when glow is combined with grain or halation.
 - Glow and Border, like grain, are left out of bursts, brackets and raw files. All eight are for looks in ART places, not for Color Creator.
 
 ### Look name in photos
@@ -88,11 +88,48 @@ With **Shutter records**:
 
 **Set it to Stock before you flash another version**, the original firmware too. The camera keeps the setting, and other versions have no menu row for it.
 
+## Pre-capture
+
+Since 0.5.0. Saves up to six photos from just before you press the shutter button fully.
+
+1. Custom Menu B > Button Function: set a button to **Pre-capture**.
+2. Choose the drive mode sequential H Silent (heart), and S-AF or MF. Noise Reduct. must be Off, and the flash off.
+3. Press the button. Live view shows a sign:
+
+| Sign | Meaning |
+| --- | --- |
+| PRE-CAPTURE | Ready |
+| PRE: NOT READY | A setting does not fit |
+| PRE: ERROR | It stopped itself. Press the button twice, off and on |
+
+4. Hold the shutter button halfway. From 0.3 seconds after focusing, the camera keeps the last six photos in memory.
+5. Press fully: those are saved, and the burst goes on until you let go. Let go without a full press: nothing is saved.
+
+- It is off again at every start.
+- A full press right away gives the camera's own burst.
+- It does nothing with C-AF, bracketing, interval shooting, Live Bulb, Live Composite, multiple exposure or in movie mode. After one of these, take one normal photo to make it ready again.
+- The photos have the look's colors, but no glow, grain, halation or border.
+
+## Battery percentage and Live Info
+
+Since 0.5.0. The **battery percentage** is below the camera's battery sign and shows and goes with it: with a full battery the camera takes the sign away after 10 seconds. It is worked out from the voltage, so take it as a guide. It needs `LOOKS.BIN` on the card.
+
+**Live Info** shows three things at the left of live view. Switch it in Custom Menu A, row **Live Info**, or set a button to **Live Info**. The setting is kept when the camera is off.
+
+| Display | Meaning |
+| --- | --- |
+| FD | Focus distance, as the lens reports it |
+| DoF | Depth of field: from the nearest to the farthest sharp point |
+| Bar of ten boxes | Focus meter: the more boxes, the sharper the part at the focus point. The yellow box is the best of the last 1.5 seconds |
+
+- FD and DoF need a lens that reports the distance. Many report it in coarse steps.
+- For the focus meter in manual focus, be in S-AF for a second with Live Info on, then change to MF.
+
 ## Screenshots
 
 Custom Menu B > Button Function: choose Fn1, Fn2, Fn3, the movie button, Delete or L-Fn, press right, choose **Screenshot** (just before Off).
 
-Press the button and wait about two seconds. There is no sound or message. The pictures are `SHOT0000.PNG`, `SHOT0001.PNG` and so on in the top folder of the card.
+Press the button. **SAVING** shows, normally in the top right corner, until the file is on the card; it is not in the picture. There is no sound. The pictures are `SHOT0000.PNG`, `SHOT0001.PNG` and so on in the top folder of the card.
 
 - Use a **card reader**. After a USB cable was connected, screenshots stay off until the camera was switched off and on.
 - Delete takes screenshots in live view only; in playback it still deletes.

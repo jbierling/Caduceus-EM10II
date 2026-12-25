@@ -14,7 +14,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ME = fileURLToPath(import.meta.url), ROOT = path.resolve(path.dirname(ME), '../..'), TMP = path.join(ROOT, 'tmp/movie_s2');
-const TARGETS = ['movie_s2', 'movie_s2_noaf'], edits = (t) => path.join(ROOT, `build/${t}/edits.json`);
+const TARGETS = ['precap_osd', 'movie_s2_noaf'], edits = (t) => path.join(ROOT, `build/${t}/edits.json`);
 const SID = 793, FIRST_ROW = ['menu', 'left', 'down', 'down', 'down', 'right', 'down', 'right', 'right'];
 const TO_LAST_ROW = 7;                                          // the two arrow button rows are greyed out and skipped
 /* ctrlRelease fills in the message to the camera: half-press, full press and movie key, and the ReleaseMovie field */
@@ -74,7 +74,7 @@ async function half(n) {
     }
     o.close(); return out;
   };
-  const e = [edits('movie_s2')], funcs = (r) => r.map((x) => x.funcs.join());
+  const e = [edits('precap_osd')], funcs = (r) => r.map((x) => x.funcs.join());
   const on = await run('on', e, 1, DIAL.Video);
   assert.deepEqual(funcs(on), ['9', '', '9', '', '9', ''], 'Shutter records, Video: half-press and REC (Off) lock the focus');
   assert.deepEqual(on.map((x) => x.live), [false, true, true, true, false, true], 'a full press or letting go ends the focus lock');
@@ -97,10 +97,10 @@ async function menu(n, target) {
 }
 
 const CASES = {
-  shutter: (n) => shutter(n, 'movie_s2', '-,-,S2/0'),
+  shutter: (n) => shutter(n, 'precap_osd', '-,-,S2/0'),
   shutter_noaf: (n) => shutter(n, 'movie_s2_noaf', '-,-,S2/0'),
   half,
-  menu: (n) => menu(n, 'movie_s2'),
+  menu: (n) => menu(n, 'precap_osd'),
   menu_noaf: (n) => menu(n, 'movie_s2_noaf'),
 };
 

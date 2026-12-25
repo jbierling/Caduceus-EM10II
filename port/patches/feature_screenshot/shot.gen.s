@@ -127,6 +127,102 @@ _path_of:
 	bne .L18
 	ret [d2,d3,a2],12
 	.size	_path_of, .-_path_of
+	.type	_sign_word, @function
+_sign_word:
+	movm [d2,d3,a2,a3],(sp)
+	add -12,sp
+	mov (40,sp),a0
+	add -4,a0
+	mov a0,d2
+	lsr 1,d2
+	mov d2,a0
+	mov -6,a2
+	add d1,a2
+	mov d0,a1
+	mov (12,a1),d0
+	mov d0,(sp)
+	clr d0
+	mov d0,a1
+.L26:
+	cmp 6,a0
+	bhi .L23
+	mov a2,d2
+	add a1,d2
+	mov d2,d1
+	lsr 1,d1
+	mov d1,(8,sp)
+	cmp 71,d2
+	bls .L24
+.L23:
+	movbu (sp),d1
+	jmp .L25
+.L24:
+	mov 6,d2
+	mov (8,sp),d1
+	clr d3
+	mov d3,mdr
+	divu d2,d1
+	mov mdr,d3
+	mov d3,(8,sp)
+	mov d1,(4,sp)
+	cmp 5,d3
+	beq .L23
+	mov a0,d1
+	mul d1,d2
+	mov (4,sp),d1
+	mov d2,a3
+	add d1,a3
+	movbu (_font.4,a3),d1
+	mov 4,d2
+	sub d3,d2
+	asr d2,d1
+	btst 1,d1
+	beq .L23
+	mov (sp),d1
+	lsr 8,d1
+.L25:
+	mov a1,d2
+	asl2 d2
+	add d2,d2
+	asl d2,d1
+	or d1,d0
+	inc a1
+	cmp 4,a1
+	bne .L26
+	ret [d2,d3,a2,a3],28
+	.size	_sign_word, .-_sign_word
+	.type	_sign_buffer, @function
+_sign_buffer:
+	movm [d2],(sp)
+	add -12,sp
+	asl2 d0
+	mov d0,a0
+	mov (1636598924,a0),d2
+	cmp 0,d2
+	beq .L35
+	mov d2,d0
+	call _ram,[],0
+	cmp 0,d0
+	bne .L37
+.L38:
+	mov d0,d2
+	jmp .L35
+.L37:
+	mov d2,a0
+	mov (a0),d2
+	cmp 0,d2
+	beq .L35
+	mov d2,d0
+	call _ram,[],0
+	cmp 0,d0
+	beq .L38
+	asl2 d2
+	lsr 2,d2
+	or -2147483648,d2
+.L35:
+	mov d2,d0
+	ret [d2],16
+	.size	_sign_buffer, .-_sign_buffer
 	.type	_copy, @function
 _copy:
 	movm [d2,d3,a2,a3],(sp)
@@ -141,14 +237,14 @@ _copy:
 	lsr 2,d3
 	asl2 d3
 	mov d3,(sp)
-.L23:
+.L50:
 	cmp 0,a1
-	beq .L28
+	beq .L55
 	mov 0,a0
-.L24:
+.L51:
 	mov (sp),d3
 	cmp d3,a0
-	beq .L29
+	beq .L56
 	mov a0,a2
 	add d2,a2
 	mov a0,a3
@@ -156,15 +252,15 @@ _copy:
 	mov (a3),a3
 	mov a3,(a2)
 	inc4 a0
-	jmp .L24
-.L29:
+	jmp .L51
+.L56:
 	add -1,a1
 	mov (32,sp),a0
 	add a0,d1
 	mov (36,sp),d3
 	add d3,d2
-	jmp .L23
-.L28:
+	jmp .L50
+.L55:
 	mov (40,sp),d1
 	mov (36,sp),d2
 	mul d2,d1
@@ -178,43 +274,43 @@ _pic_line:
 	mov (a0),a2
 	add -12,sp
 	cmp 0,a2
-	beq .L30
+	beq .L57
 	mov (12,a0),d0
 	sub d0,d1
-	bns .L30
+	bns .L57
 	mov (20,a0),d0
 	cmp d1,d0
-	ble .L30
+	ble .L57
 	mov (16,a0),d0
 	asr 1,d0
 	cmp 0,d0
 	mov d0,a3
-	beq .L30
+	beq .L57
 	mov (4,a0),d0
 	mov (8,a0),d2
 	mul d0,d1
 	lsr 1,d2
 	add d2,d2
 	add d1,a2
-.L33:
+.L60:
 	cmp 0,d2
-	bge .L61
+	bge .L88
 	inc4 a2
 	add -1,a3
 	add 2,d2
 	cmp 0,a3
-	bne .L33
-.L30:
+	bne .L60
+.L57:
 	ret [d2,d3,a2,a3],28
-.L61:
+.L88:
 	mov d2,a0
 	add a0,a0
 	add d2,a0
 	add _ST+1428,a0
-.L41:
+.L68:
 	mov (_ST+56),d0
 	cmp d2,d0
-	ble .L30
+	ble .L57
 	mov (a2),d1
 	mov d1,d0
 	lsr 8,d0
@@ -255,203 +351,270 @@ _pic_line:
 	mov d0,(4,sp)
 	add 32768,a1
 	add 32768,a2
-.L39:
+.L66:
 	mov d1,d3
 	asl 16,d3
 	and 16711680,d3
 	mov d3,d0
 	add a1,d0
-	bns .L42
+	bns .L69
 	cmp 16777215,d0
-	bgt .L43
+	bgt .L70
 	asr 16,d0
-.L36:
+.L63:
 	movbu d0,(a0)
 	mov (sp),d0
 	add d3,d0
-	bns .L44
+	bns .L71
 	cmp 16777215,d0
-	bgt .L45
+	bgt .L72
 	asr 16,d0
-.L37:
+.L64:
 	movbu d0,(1,a0)
 	mov d3,d0
 	add a2,d0
 	add 3,a0
 	cmp 0,d0
-	blt .L46
+	blt .L73
 	cmp 16777215,d0
-	bgt .L47
+	bgt .L74
 	asr 16,d0
-.L38:
+.L65:
 	mov (4,sp),d3
 	lsr 16,d1
 	movbu d0,(-1,a0)
 	cmp d3,a0
-	bne .L39
+	bne .L66
 	add -1,a3
 	add 2,d2
 	cmp 0,a3
-	beq .L30
+	beq .L57
 	mov (8,sp),a2
-	jmp .L41
-.L46:
+	jmp .L68
+.L73:
 	clr d0
-	jmp .L38
-.L44:
+	jmp .L65
+.L71:
 	clr d0
-	jmp .L37
-.L42:
+	jmp .L64
+.L69:
 	clr d0
-	jmp .L36
-.L43:
+	jmp .L63
+.L70:
 	mov -1,d0
-	jmp .L36
-.L47:
+	jmp .L63
+.L74:
 	mov -1,d0
-	jmp .L38
-.L45:
+	jmp .L65
+.L72:
 	mov -1,d0
-	jmp .L37
+	jmp .L64
 	.size	_pic_line, .-_pic_line
 	.type	_osd_line, @function
 _osd_line:
 	movm [d2,d3,a2,a3],(sp)
 	mov d0,a0
-	mov (8,a0),a3
-	add -24,sp
+	add -764,sp
+	mov (8,a0),d2
 	mov (_ST+56),d0
-	cmp _ST+148,a3
-	beq .L86
+	mov d2,(24,sp)
+	mov d1,(788,sp)
+	cmp _ST+148,d2
+	beq .L127
 	mov 32,a1
-	mov a1,(20,sp)
-.L63:
-	mov (a0),a1
+	mov a1,(36,sp)
+.L90:
+	mov (a0),d1
 	cmp 1024,d0
-	beq .L87
-	cmp 0,a1
-	beq .L62
-	mov d0,d2
-	add d2,d2
-	add d2,d0
-	add _ST+1428,d0
-	mov d0,(8,sp)
-	cmp _ST+1428,d0
-	bls .L62
-	mov (4,a0),d0
-	mul d1,d0
+	beq .L128
+	cmp 0,d1
+	beq .L89
+	mov d0,a1
+	add a1,a1
 	add a1,d0
-	mov d0,(12,sp)
-	mov 256,d0
 	mov 8,d2
-	mov d0,(sp)
-	mov d2,(16,sp)
+	add _ST+1428,d0
+	mov d2,(32,sp)
+	mov d0,(28,sp)
+.L94:
+	mov (4,a0),d0
+	mov (788,sp),d2
+	mul d2,d0
+	mov (_ST+32),d3
+	add d0,d1
+	mov d3,(20,sp)
+	cmp 0,d3
+	mov d1,a2
+	bne .L100
+	mov (36,sp),a1
+	cmp 256,a1
+	beq .L129
+.L100:
+	mov (28,sp),d2
+	cmp _ST+1428,d2
+	bls .L89
+	mov 256,d0
+	mov d0,(40,sp)
 	mov _ST+1428,a0
 	clr d0
-.L71:
+.L108:
 	mov d0,d1
 	lsr 3,d1
-	mov (12,sp),a1
+	mov a2,a1
 	add d1,a1
 	movbu (a1),d3
 	mov d3,d1
 	asl2 d1
-	mov a3,a2
-	add d1,a2
-	mov (sp),d1
-	cmp d3,d1
-	beq .L67
-	mov (20,sp),d2
+	mov (24,sp),a3
+	add d1,a3
+	mov (40,sp),d1
+	cmp d1,d3
+	beq .L104
+	mov (36,sp),d2
 	cmp d3,d2
-	bls .L67
-	movbu (3,a2),d1
+	bls .L105
+	movbu (3,a3),d1
 	mov 32,d2
 	sub d1,d2
-	mov d2,(4,sp)
+	mov d2,(20,sp)
 	cmp 0,d1
-	beq .L67
-	movbu (a2),d3
+	beq .L105
+	movbu (a3),d3
 	mov d3,d2
 	extbu d2
 	mul d1,d2
 	mov d2,a1
 	add 16,a1
 	cmp 32,d1
-	beq .L88
+	beq .L130
 	movbu (a0),d3
-	mov (4,sp),d2
+	mov (20,sp),d2
 	mul d2,d3
 	add a1,d3
 	lsr 5,d3
 	movbu d3,(a0)
-	movbu (1,a2),d2
+	movbu (1,a3),d3
+	mov d3,d2
 	mul d1,d2
 	mov d2,a1
 	movbu (1,a0),d3
-	mov (4,sp),d2
+	mov (20,sp),d2
 	mul d2,d3
 	add 16,a1
 	add a1,d3
 	lsr 5,d3
 	movbu d3,(1,a0)
-	movbu (2,a2),d2
-	mul d2,d1
+	movbu (2,a3),d3
+	mul d3,d1
 	movbu (2,a0),d3
-	mov (4,sp),d2
+	mov (20,sp),d2
 	mul d2,d3
 	add 16,d1
 	add d3,d1
 	lsr 5,d1
 	movbu d1,(2,a0)
-.L69:
-	mov (16,sp),a1
-	mov (8,sp),d1
+.L104:
+	mov (32,sp),d3
+	mov (28,sp),a1
 	add 3,a0
-	add a1,d0
-	cmp d1,a0
-	bcs .L71
-.L62:
-	ret [d2,d3,a2,a3],40
-.L67:
-	mov (16,sp),a1
-	mov (8,sp),d1
+	add d3,d0
+	cmp a1,a0
+	bcs .L108
+.L89:
+	add 764,sp
+	ret [d2,d3,a2,a3],16
+.L105:
+	mov d3,(40,sp)
+	mov (32,sp),d3
+	mov (28,sp),a1
 	add 3,a0
-	add a1,d0
-	mov d3,(sp)
-	cmp d1,a0
-	bcs .L71
-	jmp .L62
-.L88:
+	add d3,d0
+	cmp a1,a0
+	bcs .L108
+	jmp .L89
+.L130:
 	movbu d3,(a0)
-	movbu (1,a2),d1
+	movbu (1,a3),d1
 	movbu d1,(1,a0)
-	movbu (2,a2),d1
+	movbu (2,a3),d1
 	movbu d1,(2,a0)
-	jmp .L69
-.L87:
-	cmp 0,a1
-	beq .L62
-	mov d1,d0
+	jmp .L104
+.L128:
+	cmp 0,d1
+	beq .L89
+	mov (788,sp),d0
+	mov (788,sp),d3
 	asl2 d0
-	add d0,d1
-	mov (4,a0),d0
-	lsr 3,d1
-	mul d1,d0
-	add a1,d0
-	mov d0,(12,sp)
-	mov 5,a0
-	mov 256,d0
-	mov _ST+4500,d2
+	add d0,d3
+	mov _ST+4500,a1
+	mov 5,d2
+	lsr 3,d3
+	mov a1,(28,sp)
+	mov d2,(32,sp)
+	mov d3,(788,sp)
+	jmp .L94
+.L127:
+	mov 256,d3
+	mov d3,(36,sp)
+	jmp .L90
+.L129:
+	mov sp,a0
+	mov sp,a3
+	add 44,a0
+	add 764,a3
+	sub a0,d1
+.L96:
+	mov a0,a1
+	add d1,a1
+	mov (a1),d0
+	mov d0,(a0)
+	inc4 a0
+	cmp a0,a3
+	bne .L96
+	mov _ST+4500,a2
+.L97:
+	mov (12,a2),d0
+	cmp 0,d0
+	beq .L101
+	mov (4,a2),d0
+	mov (788,sp),a1
+	sub d0,a1
+	mov a1,(40,sp)
+	cmp 21,a1
+	bhi .L101
+	mov (20,sp),d2
+.L102:
+	cmp 84,d2
+	mov d2,d1
+	mov a2,d0
+	beq .L101
+	mov (a2),a0
+	mov d2,d3
+	add a0,d3
+	lsr 2,d3
+	mov sp,a3
+	asl2 d3
+	add 44,a3
+	add d3,a3
+	mov (a3),a0
+	mov (40,sp),d3
 	mov a0,(16,sp)
-	mov d0,(sp)
-	mov d2,(8,sp)
-	mov _ST+1428,a0
-	clr d0
-	jmp .L71
-.L86:
-	mov 256,d2
-	mov d2,(20,sp)
-	jmp .L63
+	mov d3,(12,sp)
+	call _sign_word,[],0
+	mov (16,sp),a0
+	add 4,d2
+	cmp d0,a0
+	bne .L102
+	mov (8,a2),d0
+	mov d0,(a3)
+	jmp .L102
+.L101:
+	add 16,a2
+	cmp _ST+4532,a2
+	bne .L97
+	mov sp,a2
+	add 44,a2
+	jmp .L100
 	.size	_osd_line, .-_osd_line
 	.type	_put_row, @function
 _put_row:
@@ -469,13 +632,13 @@ _put_row:
 	mov (_ST+52),a1
 	mov a0,(16,sp)
 	cmp _ST+1428,a0
-	bls .L90
+	bls .L132
 	mov (24,sp),d2
 	mov _ST+1428,a0
 	sub a0,d2
 	mov _crc4,a2
 	mov d2,(20,sp)
-.L91:
+.L133:
 	movbu (a0),d2
 	movbu d2,(sp)
 	movbu (sp),d3
@@ -511,12 +674,12 @@ _put_row:
 	add d1,a1
 	xor d3,d0
 	cmp a0,d2
-	bne .L91
+	bne .L133
 	mov (24,sp),a0
 	sub _ST+1428,a0
 	add a0,d2
 	mov d2,(24,sp)
-.L90:
+.L132:
 	mov -2146992015,d2
 	mulu d1,d2
 	mov mdr,d3
@@ -561,9 +724,9 @@ _exists:
 	call _fw_open,[],0
 	mov d0,a3
 	cmp 0,d0
-	beq .L96
+	beq .L138
 	call _fw_close,[],0
-.L96:
+.L138:
 	clr d0
 	sub a3,d0
 	mov a3,d1
@@ -576,7 +739,7 @@ _wait_shown:
 	movm [d2,a2],(sp)
 	add -12,sp
 	mov 50,d2
-.L103:
+.L145:
 	movbu (1633578432),d0
 	not d0
 	and 1,d0
@@ -586,21 +749,380 @@ _wait_shown:
 	mov a2,d0
 	call _ram,[],0
 	cmp 0,d0
-	beq .L101
+	beq .L143
 	cmp 0,a2
-	beq .L101
+	beq .L143
 	mov (a2),d0
 	mov (-1581146000),d1
 	xor d1,d0
 	btst 536870911,d0
-	beq .L101
+	beq .L143
 	mov 1,d0
 	call _fw_sleep,[],0
 	add -1,d2
-	bne .L103
-.L101:
+	bne .L145
+.L143:
 	ret [d2,a2],20
 	.size	_wait_shown, .-_wait_shown
+	.type	_sign_do, @function
+_sign_do:
+	movm [d2,d3,a2,a3],(sp)
+	add -24,sp
+	mov d1,a0
+	mov (52,sp),a2
+	mov (12,a2),d1
+	cmp 0,d1
+	beq .L158
+	mov (4,a2),d1
+	mov a0,d2
+	mul d2,d1
+	mov (a2),d2
+	add d0,d2
+	add d1,d2
+	mov 0,a3
+.L159:
+	clr d3
+.L164:
+	mov d2,a1
+	add d3,a1
+	mov (56,sp),d0
+	cmp 0,d0
+	bne .L160
+	mov (8,a2),d0
+	jmp .L161
+.L160:
+	mov a3,(12,sp)
+	mov d3,d1
+	mov a2,d0
+	mov a0,(16,sp)
+	mov a1,(20,sp)
+	call _sign_word,[],0
+	mov (16,sp),a0
+	mov (20,sp),a1
+	mov (56,sp),d1
+	cmp 2,d1
+	beq .L171
+	mov (56,sp),d1
+	cmp 3,d1
+	bne .L161
+	mov (a1),d1
+	cmp d1,d0
+	bne .L163
+	mov (8,a2),d0
+.L171:
+	mov d0,(a1)
+	jmp .L163
+.L161:
+	mov (a1),d1
+	cmp d0,d1
+	bne .L158
+.L163:
+	add 4,d3
+	cmp 84,d3
+	bne .L164
+	inc a3
+	add a0,d2
+	cmp 22,a3
+	bne .L159
+	mov 1,d0
+	jmp .L157
+.L158:
+	clr d0
+.L157:
+	ret [d2,d3,a2,a3],40
+	.size	_sign_do, .-_sign_do
+	.type	_sign_fits, @function
+_sign_fits:
+	movm [d2,d3,a2],(sp)
+	add -24,sp
+	mov d1,a1
+	mov (4,a1),d2
+	mov 896,d1
+	mul d1,d2
+	mov (a1),a0
+	add d0,a0
+	add d2,a0
+	mov (a0),a2
+	mov a2,(8,a1)
+	mov a2,d2
+	extbu d2
+	mov 16843009,d3
+	mul d3,d2
+	mov 0,a0
+	cmp d2,a2
+	bne .L175
+	mov a0,(16,sp)
+	mov a1,(12,sp)
+	call _sign_do,[],0
+	jmp .L173
+.L175:
+	mov a0,d0
+.L173:
+	ret [d2,d3,a2],36
+	.size	_sign_fits, .-_sign_fits
+	.type	_sign_show, @function
+_sign_show:
+	movm [d2,d3,a2,a3],(sp)
+	add -56,sp
+	mov (-1581146000),d2
+	cmp 0,d2
+	beq .L177
+	mov d2,d0
+	call _ram,[],0
+	cmp 0,d0
+	beq .L177
+	asl2 d2
+	lsr 2,d2
+	or -2147483648,d2
+	clr d0
+	call _sign_buffer,[],0
+	mov d0,(32,sp)
+	cmp d2,d0
+	beq .L179
+	mov 1,d0
+	call _sign_buffer,[],0
+	cmp d2,d0
+	bne .L177
+.L179:
+	mov (32,sp),d0
+	xor d2,d0
+	clr d3
+	sub d0,d3
+	or d0,d3
+	mov d3,d0
+	lsr 31,d0
+	mov d0,(36,sp)
+	mov d0,d3
+	mov 0,a2
+	mov _ST+4500,a3
+.L183:
+	mov 1,a0
+	mov a0,(16,sp)
+	mov a2,d1
+	asl2 d1
+	asl2 d1
+	mov d1,(28,sp)
+	mov d1,d0
+	add a3,d0
+	mov d0,(12,sp)
+	mov 896,d1
+	mov d2,d0
+	mov a0,(20,sp)
+	call _sign_do,[],0
+	mov d0,a1
+	mov (20,sp),a0
+	cmp 0,d0
+	beq .L180
+	mov d3,d0
+	asl2 d0
+	asl2 d0
+	mov (28,sp),a0
+	mov (_ST+4500,a0),a1
+	mov d0,a0
+	mov (_ST+4500,a0),d1
+	cmp d1,a1
+	bne .L181
+	mov (28,sp),a1
+	mov (_ST+4504,a1),d1
+	mov (_ST+4504,a0),d0
+	cmp d0,d1
+	beq .L182
+.L181:
+	mov 3,d0
+	mov d0,(16,sp)
+	mov (36,sp),d0
+	asl2 d0
+	asl2 d0
+	add _ST+4500,d0
+	mov d0,(12,sp)
+	mov 896,d1
+	mov d2,d0
+	call _sign_do,[],0
+.L182:
+	asl2 d3
+	asl2 d3
+	mov a3,a0
+	add d3,a0
+	mov a2,d0
+	asl2 d0
+	asl2 d0
+	add d0,a3
+	mov (a3),d0
+	mov d0,(a0)
+	mov (4,a3),d0
+	mov d0,(4,a0)
+	mov (8,a3),d0
+	mov d0,(8,a0)
+	mov (12,a3),d0
+	mov d0,(12,a0)
+	jmp .L177
+.L180:
+	cmp 1,a2
+	beq .L222
+	mov a0,a2
+	jmp .L183
+.L222:
+	mov 3,a0
+	mov a0,(16,sp)
+	mov a3,(12,sp)
+	mov 896,d1
+	mov d2,d0
+	mov a0,(20,sp)
+	mov a1,(24,sp)
+	call _sign_do,[],0
+	mov (20,sp),a0
+	mov a0,(16,sp)
+	mov _ST+4516,d0
+	mov d0,(12,sp)
+	mov 896,d1
+	mov d2,d0
+	call _sign_do,[],0
+	mov (24,sp),a1
+	mov a1,d0
+	mov a1,a2
+.L190:
+	mov d0,d1
+	asl2 d1
+	mov d1,a0
+	add 1637539865,a0
+	movbu (3,a0),d1
+	cmp 30,d1
+	bls .L184
+	cmp 0,a2
+	bne .L186
+	movbu (a0),d1
+	cmp 200,d1
+	bls .L186
+	movbu (1,a0),d1
+	cmp 200,d1
+	bls .L186
+	movbu (2,a0),d1
+	cmp 200,d1
+	bls .L186
+	mov d0,a2
+.L186:
+	cmp 0,a1
+	bne .L184
+	movbu (a0),d1
+	cmp 39,d1
+	bhi .L184
+	movbu (1,a0),d1
+	cmp 39,d1
+	bhi .L184
+	movbu (2,a0),d1
+	cmp 39,d1
+	bhi .L184
+	mov d0,a1
+.L184:
+	inc d0
+	cmp 256,d0
+	bne .L190
+	cmp 0,a2
+	beq .L177
+	cmp 0,a1
+	beq .L177
+	mov a2,d1
+	asl 8,d1
+	mov a1,d0
+	or d1,d0
+	mov d0,a0
+	mov d3,d0
+	asl2 d0
+	asl2 d0
+	mov d0,a1
+	mov (_ST+4512,a1),d1
+	cmp 0,d1
+	bne .L203
+	mov 1,a1
+	mov (32,sp),d0
+	cmp d2,d0
+	beq .L192
+	mov d1,a1
+.L192:
+	mov a1,d0
+	jmp .L191
+.L203:
+	mov d3,d0
+.L191:
+	asl2 d0
+	asl2 d0
+	mov a3,a1
+	add d0,a1
+	mov (a1),d0
+	mov d0,(40,sp)
+	mov (4,a1),d0
+	mov d0,(44,sp)
+	mov (8,a1),d0
+	mov d0,(48,sp)
+	mov (12,a1),d0
+	cmp 0,d0
+	beq .L193
+	mov a0,(52,sp)
+	mov sp,a1
+	add 40,a1
+	mov a1,d1
+	mov d2,d0
+	mov a0,(20,sp)
+	call _sign_fits,[],0
+	mov (20,sp),a0
+	cmp 0,d0
+	bne .L194
+.L193:
+	mov a0,(52,sp)
+	mov 4,d0
+.L195:
+	mov d0,(44,sp)
+	add 22,d0
+	cmp 480,d0
+	bhi .L177
+	mov (_ST+56),d0
+	cmp 1024,d0
+	bne .L204
+	mov 548,d0
+	jmp .L197
+.L204:
+	mov 628,d0
+	jmp .L197
+.L198:
+	mov sp,a0
+	mov 40,d1
+	add a0,d1
+	mov d2,d0
+	call _sign_fits,[],0
+	cmp 0,d0
+	bne .L194
+	mov (40,sp),d0
+	add -32,d0
+.L197:
+	mov d0,(40,sp)
+	cmp 719,d0
+	bls .L198
+	mov (44,sp),d0
+	add 12,d0
+	jmp .L195
+.L194:
+	asl2 d3
+	asl2 d3
+	add d3,a3
+	mov (40,sp),d0
+	mov d0,(a3)
+	mov (44,sp),d0
+	mov d0,(4,a3)
+	mov (48,sp),d0
+	mov d0,(8,a3)
+	mov (52,sp),d0
+	mov d0,(12,a3)
+	mov 2,d0
+	mov d0,(16,sp)
+	mov sp,a1
+	add 40,a1
+	mov a1,(12,sp)
+	mov 896,d1
+	mov d2,d0
+	call _sign_do,[],0
+.L177:
+	ret [d2,d3,a2,a3],72
+	.size	_sign_show, .-_sign_show
 	.type	_block_ok, @function
 _block_ok:
 	movm [d2,d3],(sp)
@@ -609,27 +1131,27 @@ _block_ok:
 	mov 59729,d0
 	call _prop,[],0
 	cmp 0,d0
-	bne .L116
-.L118:
+	bne .L224
+.L226:
 	clr d0
-	jmp .L115
-.L116:
+	jmp .L223
+.L224:
 	mov d0,a0
 	movbu (a0),d0
 	cmp 0,d0
-	bne .L118
+	bne .L226
 	mov (-1581136916),a0
 	cmp d0,a0
-	beq .L119
+	beq .L227
 	movbu (8,a0),d0
 	cmp 0,d0
-	bne .L118
-.L119:
+	bne .L226
+.L227:
 	movbu (1637496640),d0
 	cmp 6,d0
-	beq .L118
+	beq .L226
 	clr d0
-.L120:
+.L228:
 	mov d0,a0
 	movbu (_shared,a0),d1
 	asl2 d1
@@ -637,28 +1159,28 @@ _block_ok:
 	mov d1,a0
 	mov (1617003916,a0),a0
 	cmp 0,a0
-	beq .L118
+	beq .L226
 	movhu (20,a0),d1
 	exthu d1
 	movhu (24,a0),d3
 	cmp d3,d1
-	bne .L118
+	bne .L226
 	inc d0
 	cmp 13,d0
-	bne .L120
+	bne .L228
 	cmp 0,d2
-	bne .L122
+	bne .L230
 	mov (-1581086964),d0
 	mov (-1581086904),d1
 	not d1
 	and d0,d1
 	mov 1,d0
 	cmp d2,d1
-	beq .L115
-	jmp .L118
-.L122:
+	beq .L223
+	jmp .L226
+.L230:
 	mov 1,d0
-.L115:
+.L223:
 	ret [d2,d3],20
 	.size	_block_ok, .-_block_ok
 	.type	_send, @function
@@ -679,9 +1201,9 @@ _send:
 	mov d0,d1
 	mov 1,d0
 	cmp d1,d2
-	beq .L138
+	beq .L246
 	clr d0
-.L138:
+.L246:
 	ret [d2],20
 	.size	_send, .-_send
 	.global _shot_key
@@ -695,46 +1217,46 @@ _shot_key:
 	mov d3,d2
 	lsr 24,d2
 	cmp 2,d2
-	bne .L141
+	bne .L249
 	mov 1024,d0
 	call _fw_key,[],0
 	cmp 1,d0
-	beq .L142
+	beq .L250
 	mov 1,d0
 	mov d0,(_ST+8)
-.L142:
+.L250:
 	mov d3,d0
 	exthu d0
 	cmp 11,d0
-	beq .L153
+	beq .L261
 	cmp 4618,d0
-	beq .L154
+	beq .L262
 	cmp 4617,d0
-	beq .L143
+	beq .L251
 	cmp 4644,d0
-	beq .L155
+	beq .L263
 	cmp 4645,d0
-	beq .L156
+	beq .L264
 	cmp 8706,d0
-	beq .L157
-.L141:
+	beq .L265
+.L249:
 	clr d0
-	jmp .L140
-.L153:
+	jmp .L248
+.L261:
 	clr d2
-	jmp .L143
-.L154:
+	jmp .L251
+.L262:
 	mov 1,d2
-	jmp .L143
-.L155:
+	jmp .L251
+.L263:
 	mov 3,d2
-	jmp .L143
-.L156:
+	jmp .L251
+.L264:
 	mov 4,d2
-	jmp .L143
-.L157:
+	jmp .L251
+.L265:
 	mov 5,d2
-.L143:
+.L251:
 	mov 6,d0
 	mul d2,d0
 	mov _keys,a2
@@ -742,519 +1264,430 @@ _shot_key:
 	movhu (2,a2),d0
 	call _prop,[],0
 	cmp 0,d0
-	beq .L141
+	beq .L249
 	movhu (4,a2),d1
 	add d1,d1
 	mov d0,a0
 	add d1,a0
 	movhu (a0),d0
 	cmp 959,d0
-	bne .L141
+	bne .L249
 	mov 57825,d0
 	call _prop,[],0
 	cmp 0,d0
-	beq .L145
+	beq .L253
 	mov d0,a0
 	movbu (a0),d0
-.L145:
+.L253:
 	mov -1,d1
 	add d2,d1
 	cmp 1,d1
-	bhi .L146
+	bhi .L254
 	mov -5,d1
 	add d0,d1
 	cmp 1,d1
-	bls .L141
+	bls .L249
 	cmp 1,d2
-	bne .L146
+	bne .L254
 	cmp 3,d0
-	beq .L141
-.L146:
+	beq .L249
+.L254:
 	mov (-1581136916),a0
 	cmp 0,a0
-	beq .L147
+	beq .L255
 	movbu (8,a0),d0
 	cmp 0,d0
-	beq .L147
+	beq .L255
 	movbu (15,sp),d0
 	cmp 6,d0
-	beq .L147
+	beq .L255
 	cmp 17,d0
-	bne .L141
-.L147:
+	bne .L249
+.L255:
 	lsr 16,d3
 	cmp 512,d3
-	bne .L148
+	bne .L256
 	mov (_ST+4),d0
 	mov (_ST+8),d1
 	or d1,d0
-	bne .L148
+	bne .L256
 	mov (_ST+12),d0
 	cmp 0,d0
-	beq .L149
-.L152:
+	beq .L257
+.L260:
 	mov (_ST),d0
 	cmp 0,d0
-	bgt .L188
-	jmp .L190
-.L149:
+	bgt .L296
+	jmp .L298
+.L257:
 	mov 16384,d0
 	call _fw_malloc,[],0
 	mov d0,(_ST+12)
 	cmp 0,d0
-	bne .L152
-	jmp .L148
-.L190:
+	bne .L260
+	jmp .L256
+.L298:
 	mov 8192,d0
 	call _fw_malloc,[],0
 	cmp 0,d0
-	beq .L148
+	beq .L256
 	mov 1,d1
 	mov d1,(_ST+4)
 	mov 8192,d1
 	call _fw_task,[],0
 	mov d0,(_ST)
 	cmp 0,d0
-	bgt .L148
+	bgt .L256
 	clr d0
 	mov d0,(_ST+4)
-	jmp .L148
-.L188:
+	jmp .L256
+.L296:
 	mov 1,d1
 	mov d1,(_ST+4)
 	call _fw_wake,[],0
-.L148:
+.L256:
 	mov 1,d0
-.L140:
+.L248:
 	ret [d2,d3,a2],28
 	.size	_shot_key, .-_shot_key
 	.global _shot_task
 	.type	_shot_task, @function
 _shot_task:
 	movm [d2,d3,a2,a3],(sp)
-	add -80,sp
-	mov _ST,a3
-.L275:
+	add -72,sp
+.L389:
 	clr d0
-	movhu d0,(62,sp)
+	movhu d0,(54,sp)
 	call _fw_flush,[],0
 	call _fw_mounted,[],0
 	cmp 0,d0
-	beq .L276
-	mov (20,a3),d0
-	cmp 0,d0
-	bne .L193
-	call _exists,[],0
-	cmp 0,d0
-	beq .L193
-	mov 14,d3
-	mov 1,d2
-.L194:
-	mov d2,d0
-	call _exists,[],0
-	cmp 0,d0
-	beq .L195
-	add d2,d2
-	add -1,d3
-	bne .L194
-.L195:
-	mov d2,d0
-	lsr 1,d0
-	mov d0,a2
-	cmp 10000,d2
-	bls .L198
-	mov 10000,d2
-	jmp .L198
-.L200:
-	mov d2,d3
-	add a2,d3
-	lsr 1,d3
-	mov d3,d0
-	call _exists,[],0
-	cmp 0,d0
-	beq .L199
-	mov d3,a2
-	mov d2,d3
-.L199:
-	mov d3,d2
-.L198:
-	mov d2,d0
-	sub a2,d0
-	cmp 1,d0
-	bhi .L200
-	mov d2,(16,a3)
-.L193:
-	mov 1,d0
-	mov d0,(20,a3)
-.L201:
-	mov (16,a3),d0
-	cmp 9999,d0
-	bhi .L202
-	call _exists,[],0
-	cmp 0,d0
-	beq .L202
-	mov (16,a3),d0
-	inc d0
-	mov d0,(16,a3)
-	jmp .L201
-.L202:
-	mov (16,a3),d2
-	mov d2,(52,sp)
-	cmp 9999,d2
-	bhi .L278
+	beq .L390
 	call _wait_shown,[],0
 	mov (-1581146184),a0
-	mov (-1677721552),d3
-	mov d3,(36,sp)
-	movhu (1633578460),d0
-	mov d0,a2
+	mov (-1677721552),d1
+	mov d1,(36,sp)
+	movhu (1633578460),d2
+	mov d2,a2
 	mov (-1677721436),d1
 	exthu d1
-	mov d1,(56,a3)
+	mov d1,(_ST+56)
 	mov (-1677721428),d0
 	exthu d0
-	mov d0,(60,a3)
+	mov d0,(_ST+60)
 	mov (-1677721436),d3
-	mov (-1677721432),d2
-	mov d2,(40,sp)
+	mov (-1677721432),a3
 	movbu (-1581146174),d2
 	cmp 2,d2
-	bne .L204
+	bne .L301
 	cmp 1,a0
-	bne .L205
+	bne .L302
 	cmp 720,d1
-	beq .L206
-.L204:
-	mov 12,d2
-	jmp .L192
-.L206:
+	bne .L301
 	cmp 480,d0
-	jmp .L349
-.L205:
+	jmp .L475
+.L302:
 	cmp 6,a0
-	bne .L204
+	bne .L301
 	cmp 1024,d1
-	bne .L204
+	bne .L301
 	cmp 768,d0
-.L349:
-	bne .L204
+.L475:
+	bne .L301
 	mov a2,d1
 	exthu d1
-	mov d1,(44,sp)
+	mov d1,(40,sp)
 	lsr 16,d3
-	mov d3,(48,sp)
-	mov (40,sp),d2
+	mov d3,(44,sp)
+	mov a3,d2
 	lsr 16,d2
-	mov d2,(56,sp)
+	mov d2,(48,sp)
 	mov _ST+64,a2
 	clr d3
-	mov d3,(40,sp)
-.L210:
-	mov (40,sp),d3
+	mov d3,(32,sp)
+.L306:
+	mov (32,sp),d3
 	asl2 d3
 	mov d3,a0
 	mov (-1677714376,a0),d2
-	mov (-1677721520,a0),d1
-	asl 6,d1
-	mov d1,(4,a2)
-	mov (40,sp),d0
+	mov (-1677721520,a0),d0
+	asl 6,d0
+	mov d0,a3
+	mov d0,(4,a2)
+	mov (32,sp),d0
 	not d0
 	inc d0
 	and 12,d0
 	mov d0,a1
 	mov (-1677721436,a1),d0
 	lsr 16,d0
-	mov (48,sp),d3
-	sub d3,d0
+	mov (44,sp),d1
+	sub d1,d0
 	mov d0,(8,a2)
 	mov (-1677721432,a1),d0
 	lsr 16,d0
-	mov (56,sp),d3
+	mov (48,sp),d3
 	sub d3,d0
 	mov d0,(12,a2)
 	mov (-1677721436,a1),d3
 	exthu d3
-	mov d3,(24,sp)
 	mov d3,(16,a2)
 	mov (-1677721428,a1),d0
 	exthu d0
 	mov d0,(20,a2)
 	mov 0,a1
 	mov a1,(a2)
-	mov (40,sp),d3
-	cmp a1,d3
-	beq .L279
-	mov 16,a1
-	jmp .L208
-.L279:
-	mov 32,a1
-.L208:
-	mov a1,d0
-	mov (36,sp),d3
-	and d3,d0
-	beq .L209
+	mov (32,sp),d0
+	cmp a1,d0
+	beq .L391
+	mov 16,d0
+	jmp .L304
+.L391:
+	mov 32,d0
+.L304:
+	mov (36,sp),d1
+	and d1,d0
+	beq .L305
 	cmp 0,d2
-	beq .L209
+	beq .L305
 	mov d2,d0
-	mov d1,(32,sp)
-	mov a0,(28,sp)
+	mov a0,(24,sp)
 	call _ram,[],0
-	mov (32,sp),d1
-	mov (28,sp),a0
+	mov (24,sp),a0
 	cmp 0,d0
-	beq .L209
+	beq .L305
 	mov (-1677721196,a0),d0
 	btst 15728640,d0
-	bne .L209
+	bne .L305
 	mov (-1677721324,a0),d0
 	btst 17,d0
-	bne .L209
-	mov (24,sp),d3
+	bne .L305
 	add d3,d3
-	cmp d3,d1
-	bcs .L209
-	cmp 8192,d1
-	bhi .L209
+	cmp d3,a3
+	bcs .L305
+	cmp 8192,a3
+	bhi .L305
 	asl2 d2
 	lsr 2,d2
 	or -2147483648,d2
 	mov d2,(a2)
-.L209:
+.L305:
 	add 24,a2
-	mov (40,sp),d2
+	mov (32,sp),d2
 	cmp 1,d2
-	beq .L351
+	beq .L477
 	mov 1,d2
-	mov d2,(40,sp)
-	jmp .L210
-.L351:
+	mov d2,(32,sp)
+	jmp .L306
+.L477:
 	mov _ST,a0
-	mov a0,(56,sp)
-	clr d2
-	mov d2,(36,sp)
-.L221:
-	mov (36,sp),a0
-	movbu (_slot.6,a0),d1
-	mov d1,d0
-	asl2 d0
-	mov d0,a0
-	mov (-1581146000,a0),d3
+	mov 0,a3
+.L317:
+	movbu (_slot.7,a3),d1
+	mov d1,d3
+	asl2 d3
+	mov d3,a1
+	mov (-1581146000,a1),d3
 	mov 2,d0
 	sub d1,d0
 	asl2 d0
-	mov d0,a0
-	mov (-1677720864,a0),d2
-	mov (36,sp),d0
+	mov d0,a1
+	mov (-1677720864,a1),d2
+	mov a3,d0
 	add d0,d0
 	mov d0,a1
-	movhu (_pal.5,a1),d0
+	movhu (_pal.6,a1),d0
 	asl2 d0
-	mov 1637539865,a0
-	add d0,a0
+	mov 1637539865,a1
+	add d0,a1
 	mov _ST+148,a2
 	add d0,a2
 	cmp 0,d3
-	beq .L211
+	beq .L307
 	mov d3,d0
-	mov a0,(28,sp)
+	mov a0,(24,sp)
+	mov a1,(28,sp)
 	call _ram,[],0
-	mov (28,sp),a0
+	mov (24,sp),a0
+	mov (28,sp),a1
 	cmp 0,d0
-	bne .L212
-.L213:
+	bne .L308
+.L309:
 	clr d3
-	jmp .L211
-.L212:
-	mov (36,sp),a1
-	movbu (_hidden.4,a1),d1
-	mov (44,sp),d0
+	jmp .L307
+.L308:
+	movbu (_hidden.5,a3),d1
+	mov (40,sp),d0
 	lsr d1,d0
 	btst 1,d0
-	bne .L213
+	bne .L309
 	asl2 d3
 	lsr 2,d3
 	or -2147483648,d3
-.L211:
-	mov (56,sp),a1
-	mov d3,(112,a1)
+.L307:
+	mov d3,(112,a0)
 	mov 896,d0
-	mov d0,(116,a1)
-	mov a2,(120,a1)
-	mov (36,sp),d3
-	cmp 2,d3
-	beq .L214
+	mov d0,(116,a0)
+	mov a2,(120,a0)
+	cmp 2,a3
+	beq .L310
 	mov 32,d0
-	jmp .L215
-.L214:
+	jmp .L311
+.L310:
 	mov 256,d0
-.L215:
+.L311:
 	mov d2,d1
 	and 511,d1
 	cmp 256,d1
-	bls .L220
+	bls .L316
 	mov 256,d1
-.L220:
+.L316:
 	asl2 d0
-	mov a2,a1
-	add d0,a1
-.L218:
-	movbu (a0),d0
+	add a2,d0
+	mov d0,(36,sp)
+.L314:
+	movbu (a1),d0
 	movbu d0,(a2)
-	movbu (1,a0),d0
+	movbu (1,a1),d0
 	movbu d0,(1,a2)
-	movbu (2,a0),d0
+	movbu (2,a1),d0
 	movbu d0,(2,a2)
-	movbu (3,a0),d2
+	movbu (3,a1),d2
 	mov 1,d0
-	movbu (3,a0),d3
+	movbu (3,a1),d3
 	cmp 15,d3
-	bhi .L216
+	bhi .L312
 	clr d0
-.L216:
+.L312:
 	extbu d2
 	add d2,d0
 	cmp 32,d0
-	bls .L217
+	bls .L313
 	mov 32,d0
-.L217:
+.L313:
 	mul d1,d0
 	lsr 8,d0
 	movbu d0,(3,a2)
-	inc4 a0
+	inc4 a1
 	inc4 a2
-	cmp a1,a2
-	bne .L218
-	mov (36,sp),d2
-	inc d2
-	mov d2,(36,sp)
-	mov (56,sp),a0
+	mov (36,sp),d0
+	cmp d0,a2
+	bne .L314
+	inc a3
 	add 12,a0
-	mov a0,(56,sp)
-	cmp 3,d2
-	bne .L221
-	mov (52,sp),d1
-	mov sp,a1
-	mov 64,d0
-	add a1,d0
-	call _path_of,[],0
-	mov _wr,d1
-	mov sp,a0
-	mov 64,d0
-	add a0,d0
-	call _fw_open,[],0
-	mov d0,(36,a3)
-	cmp 0,d0
-	beq .L281
+	cmp 3,a3
+	bne .L317
+	call _sign_show,[],0
 	clr d0
 	call _block_ok,[],0
 	cmp 0,d0
-	beq .L222
-	mov sp,a1
-	add 62,a1
-	mov a1,d0
+	beq .L318
+	mov sp,a0
+	add 54,a0
+	mov a0,d0
 	call _fw_block_get,[],0
 	cmp 0,d0
-	beq .L223
-.L222:
-	clr d2
-	mov d2,(40,sp)
-	jmp .L224
-.L223:
-	movbu (62,sp),d1
+	beq .L319
+.L318:
+	mov 0,a1
+	mov a1,(36,sp)
+	jmp .L320
+.L319:
+	movbu (54,sp),d1
 	cmp 1,d1
-	bne .L225
-	movhu (62,sp),d0
+	bne .L321
+	movhu (54,sp),d0
 	call _fw_block_at,[],0
 	cmp -1556182016,d0
-	bne .L225
-.L226:
+	bne .L321
+.L322:
 	mov (_ST+64),d0
 	cmp 0,d0
-	beq .L230
+	beq .L326
 	mov (-1677714376),d3
 	mov 100,d2
-.L227:
+.L323:
 	mov (-1677714376),d0
 	cmp d0,d3
-	bne .L228
+	bne .L324
 	mov 1,d0
 	call _fw_sleep,[],0
 	add -1,d2
-	bne .L227
-.L228:
+	bne .L323
+.L324:
 	mov (-1677714376),a2
 	cmp 0,a2
-	beq .L230
+	beq .L326
 	mov a2,d0
 	call _ram,[],0
 	cmp 0,d0
-	beq .L230
+	beq .L326
 	call _fw_flush,[],0
-	mov a2,a1
+	mov a2,(36,sp)
 	clr d3
 	mov d3,d2
-.L231:
+.L327:
 	mov (_ST+60),d0
 	cmp d0,d2
-	bcc .L352
-	mov (_ST+68),d1
-	mul d2,d1
-	mov (_ST+56),d0
+	bcc .L478
+	mov (_ST+56),d1
+	mov (_ST+68),d0
+	mul d2,d0
+	mov d0,a0
+	mov d1,d0
 	mul d2,d0
 	add -778091008,d0
-	mov 1,a0
-	mov a0,(20,sp)
-	mov (_ST+56),a0
-	add a0,a0
-	mov a0,(16,sp)
-	mov 0,a0
-	mov a0,(12,sp)
-	add a2,d1
+	mov 1,a1
+	mov a1,(20,sp)
+	add d1,d1
+	mov d1,(16,sp)
+	clr d1
+	mov d1,(12,sp)
+	mov a2,d1
+	add a0,d1
 	add d0,d0
-	mov a1,(32,sp)
 	call _copy,[],0
 	mov (-1677714376),d0
-	mov (32,sp),a1
-	cmp a1,d0
-	beq .L232
+	mov (36,sp),a0
+	cmp a0,d0
+	beq .L328
 	mov (-1677714376),a1
+	mov a1,(36,sp)
 	inc d3
-.L232:
+.L328:
 	inc d2
-	jmp .L231
-.L352:
+	jmp .L327
+.L478:
 	cmp 1,d3
-	bls .L234
-	mov (36,sp),d2
-	add -1,d2
-	mov d2,(36,sp)
-	bne .L226
-.L234:
+	bls .L330
+	add -1,a3
+	bne .L322
+.L330:
 	mov -1556182016,d0
 	mov d0,(_ST+64)
 	mov (_ST+56),d0
 	add d0,d0
 	mov d0,(_ST+68)
-.L230:
-	mov (_ST+56),d2
-	mov (_ST+60),d0
-	mul d0,d2
-	add -778091008,d2
-	add d2,d2
+.L326:
+	mov (_ST+56),d0
+	mov (_ST+60),d1
+	mul d1,d0
+	mov -778091008,a3
+	add d0,a3
+	add a3,a3
 	mov (_ST+88),d0
 	cmp 0,d0
-	beq .L237
+	beq .L333
 	mov (_ST+104),d0
 	btst 1,d0
-	bne .L237
+	bne .L333
 	cmp 1024,d0
-	bgt .L237
+	bgt .L333
 	mov (_ST+108),d0
 	cmp 768,d0
-	bgt .L237
+	bgt .L333
 	call _fw_flush,[],0
 	mov (_ST+88),d1
-	mov d2,(_ST+88)
+	mov a3,(_ST+88)
 	mov (_ST+108),d0
 	mov d0,(20,sp)
 	mov (_ST+104),d0
@@ -1262,26 +1695,25 @@ _shot_task:
 	mov d0,(16,sp)
 	mov (_ST+92),d0
 	mov d0,(12,sp)
-	mov d2,d0
+	mov a3,d0
 	call _copy,[],0
-	mov d0,d2
+	mov d0,a3
 	mov (_ST+104),d0
 	add d0,d0
 	mov d0,(_ST+92)
-.L237:
+.L333:
 	mov 5,d3
-.L242:
+.L338:
 	call _wait_shown,[],0
-	movbu (1633578432),d0
-	movbu d0,(36,sp)
+	movbu (1633578432),d2
 	call _fw_flush,[],0
-	mov a3,a0
-	mov d2,d0
+	mov _ST,a0
+	mov a3,d0
 	mov -1581145992,a2
-.L240:
+.L336:
 	mov (112,a0),d1
 	cmp 0,d1
-	beq .L239
+	beq .L335
 	mov (a2),d1
 	mov 480,a1
 	mov a1,(20,sp)
@@ -1289,69 +1721,166 @@ _shot_task:
 	mov a1,(16,sp)
 	mov 896,a1
 	mov a1,(12,sp)
-	mov a0,(28,sp)
+	mov a0,(24,sp)
 	call _copy,[],0
-	mov (28,sp),a0
-.L239:
+	mov (24,sp),a0
+.L335:
 	add 12,a0
 	add -4,a2
 	cmp -1581146004,a2
-	bne .L240
-	movbu (36,sp),d0
-	movbu (1633578432),d1
-	cmp d1,d0
-	beq .L241
+	bne .L336
+	extbu d2
+	movbu (1633578432),d0
+	cmp d0,d2
+	beq .L337
 	add -1,d3
-	bne .L242
-.L241:
-	mov _ST+112,a0
-	clr d0
+	bne .L338
+.L337:
+	mov _ST+112,a2
+	clr d2
+	mov 720,a0
+.L341:
+	mov (a2),d0
+	cmp 0,d0
+	beq .L339
+	mov a3,(a2)
+	mov a0,(4,a2)
+	cmp 2,d2
+	bne .L340
+	mov 3,d3
+	mov d3,(16,sp)
+	mov _ST+4500,d0
+	mov d0,(12,sp)
 	mov 720,d1
-.L244:
-	mov (a0),a1
-	cmp 0,a1
-	beq .L243
-	mov d2,(a0)
-	mov d1,(4,a0)
-	add 345600,d2
-.L243:
-	inc d0
-	add 12,a0
-	cmp 3,d0
-	bne .L244
+	mov a3,d0
+	mov a0,(24,sp)
+	call _sign_do,[],0
+	mov d3,(16,sp)
+	mov _ST+4516,d0
+	mov d0,(12,sp)
+	mov 720,d1
+	mov a3,d0
+	call _sign_do,[],0
+	mov (24,sp),a0
+.L340:
+	add 345600,a3
+.L339:
+	inc d2
+	add 12,a2
+	cmp 3,d2
+	bne .L341
 	call _fw_flush,[],0
-	jmp .L224
-.L225:
-	movhu (62,sp),d0
+	mov (32,sp),d2
+	mov d2,(36,sp)
+	jmp .L320
+.L321:
+	movhu (54,sp),d0
 	call _fw_block_free,[],0
-	jmp .L222
-.L224:
-	mov (40,sp),d2
-	mov d2,(32,a3)
-	mov (56,a3),d3
-	mov d3,(36,sp)
-	mov (12,a3),d0
+	jmp .L318
+.L320:
+	mov _ST,a2
+	mov (36,sp),d3
+	mov d3,(32,a2)
+	mov (20,a2),d0
+	cmp 0,d0
+	bne .L342
+	call _exists,[],0
+	cmp 0,d0
+	beq .L342
+	mov 14,d2
+.L343:
+	mov (32,sp),d0
+	call _exists,[],0
+	cmp 0,d0
+	beq .L344
+	mov (32,sp),d3
+	add d3,d3
+	mov d3,(32,sp)
+	add -1,d2
+	bne .L343
+.L344:
+	mov (32,sp),d2
+	lsr 1,d2
+	mov d2,a3
+	mov (32,sp),d2
+	cmp 10000,d2
+	bls .L347
+	mov 10000,d2
+	jmp .L347
+.L349:
+	mov d2,d3
+	add a3,d3
+	lsr 1,d3
+	mov d3,d0
+	call _exists,[],0
+	cmp 0,d0
+	beq .L348
+	mov d3,a3
+	mov d2,d3
+.L348:
+	mov d3,d2
+.L347:
+	mov d2,d0
+	sub a3,d0
+	cmp 1,d0
+	bhi .L349
+	mov d2,(16,a2)
+.L342:
+	mov 1,d0
+	mov d0,(20,a2)
+.L350:
+	mov (16,a2),d0
+	cmp 9999,d0
+	bhi .L351
+	call _exists,[],0
+	cmp 0,d0
+	beq .L351
+	mov (16,a2),d0
+	inc d0
+	mov d0,(16,a2)
+	jmp .L350
+.L351:
+	mov (16,a2),d3
+	mov d3,(32,sp)
+	mov d3,d1
+	mov sp,a0
+	mov 56,d0
+	add a0,d0
+	call _path_of,[],0
+	cmp 9999,d3
+	bhi .L394
+	mov _wr,d1
+	mov sp,a1
+	mov 56,d0
+	add a1,d0
+	call _fw_open,[],0
+	mov d0,(36,a2)
+	cmp 0,d0
+	beq .L395
+	mov (56,a2),d1
+	mov d1,(40,sp)
+	mov (12,a2),d0
 	add 63,d0
 	and 1073741760,d0
 	or -2147483648,d0
-	mov d0,(40,a3)
+	mov d0,(40,a2)
 	clr d2
-.L245:
+.L354:
 	mov d2,a0
 	movbu (_sig.2,a0),d0
 	call _put,[],0
 	inc d2
 	cmp 8,d2
-	bne .L245
+	bne .L354
 	mov 13,d0
 	call _put32,[],0
 	mov -1,d3
-	mov d3,(44,a3)
+	mov d3,(44,a2)
 	mov 1229472850,d0
 	call _put32,[],0
-	mov (56,a3),d0
+	mov (56,a2),d0
 	call _put32,[],0
-	mov (60,a3),d0
+	mov (60,a2),d0
 	call _put32,[],0
 	mov d2,d0
 	call _put,[],0
@@ -1366,133 +1895,132 @@ _shot_task:
 	call _chunk_end,[],0
 	mov 98,d0
 	call _put32,[],0
-	mov d3,(44,a3)
+	mov d3,(44,a2)
 	mov 1950701684,d0
 	call _put32,[],0
 	clr d3
-.L246:
+.L355:
 	mov d3,a1
 	movbu (_key.1,a1),d0
 	call _put,[],0
 	inc d3
 	cmp 8,d3
-	bne .L246
-	mov 0,a2
-.L249:
-	mov a2,d0
+	bne .L355
+	mov 0,a3
+.L358:
+	mov a3,d0
 	asl2 d0
 	mov d0,a1
 	mov (_regs.0,a1),a0
 	mov (a0),d1
 	mov d3,d2
-.L248:
+.L357:
 	mov d1,d0
 	lsr 28,d0
 	mov d0,a1
 	cmp 9,d0
-	bhi .L282
+	bhi .L396
 	mov 48,d0
-	jmp .L247
-.L282:
+	jmp .L356
+.L396:
 	mov 87,d0
-.L247:
+.L356:
 	add a1,d0
-	mov d1,(32,sp)
+	mov d1,(28,sp)
 	call _put,[],0
-	mov (32,sp),d1
+	mov (28,sp),d1
 	asl2 d1
 	asl2 d1
 	add -1,d2
-	bne .L248
+	bne .L357
 	mov 32,d0
 	call _put,[],0
-	inc a2
-	cmp 10,a2
-	bne .L249
+	inc a3
+	cmp 10,a3
+	bne .L358
 	call _chunk_end,[],0
 	call _send,[],0
 	cmp d2,d0
-	beq .L283
+	beq .L397
 	mov 3,d0
-	mov (36,sp),d1
+	mov (40,sp),d1
 	mul d1,d0
 	inc d0
-	mov d0,(36,sp)
+	mov d0,(40,sp)
 	mov 16288,d0
 	mov d2,mdr
-	mov (36,sp),d3
+	mov (40,sp),d3
 	divu d3,d0
-	mov d0,(48,sp)
+	mov d0,(44,sp)
 	mov 1,d0
-	mov d0,(48,a3)
-	mov d2,(52,a3)
-.L251:
-	mov (60,a3),d3
+	mov d0,(48,a2)
+	mov d2,(52,a2)
+.L360:
+	mov (_ST+60),d3
 	cmp d2,d3
-	bls .L353
-	mov (8,a3),a0
-	mov a0,(44,sp)
-	cmp 0,a0
-	beq .L252
-.L253:
+	bls .L479
+	mov (_ST+8),a3
+	cmp 0,a3
+	beq .L361
+.L362:
 	mov 2,d2
-	jmp .L250
-.L252:
+	jmp .L359
+.L361:
 	call _fw_mounted,[],0
-	cmp 0,d0
-	beq .L253
-	mov (40,sp),d0
-	cmp 0,d0
-	beq .L254
+	cmp a3,d0
+	beq .L362
+	mov (36,sp),a0
+	cmp a3,a0
+	beq .L363
 	mov 1,d0
 	call _block_ok,[],0
-	cmp 0,d0
-	beq .L284
-.L254:
+	cmp a3,d0
+	beq .L362
+.L363:
 	sub d2,d3
-	mov (48,sp),d1
-	cmp d1,d3
-	bls .L256
-	mov d1,d3
-.L256:
-	mov (36,sp),d0
+	mov (44,sp),d0
+	cmp d0,d3
+	bls .L364
+	mov d0,d3
+.L364:
+	mov (40,sp),d0
 	mul d3,d0
 	mov d0,a2
 	cmp 0,d2
-	beq .L285
+	beq .L398
 	mov 5,d0
-	jmp .L257
-.L285:
+	jmp .L365
+.L398:
 	mov 7,d0
-.L257:
+.L365:
 	add d2,d3
 	mov 1,d1
-	mov (60,a3),a0
+	mov (_ST+60),a0
 	cmp d3,a0
-	beq .L258
+	beq .L366
 	clr d1
-.L258:
+.L366:
 	asl2 d1
 	add a2,d1
 	add d1,d0
 	call _put32,[],0
 	mov -1,d0
-	mov d0,(44,a3)
+	mov d0,(_ST+44)
 	mov 1229209940,d0
 	call _put32,[],0
 	cmp 0,d2
-	bne .L259
+	bne .L367
 	mov 120,d0
 	call _put,[],0
 	mov 1,d0
 	call _put,[],0
-.L259:
+.L367:
 	mov 1,d0
-	mov (60,a3),d1
+	mov (_ST+60),d1
 	cmp d3,d1
-	beq .L260
+	beq .L368
 	clr d0
-.L260:
+.L368:
 	call _put,[],0
 	mov a2,d0
 	extbu d0
@@ -1510,141 +2038,177 @@ _shot_task:
 	lsr 8,d0
 	extbu d0
 	call _put,[],0
-.L261:
+.L369:
 	cmp d2,d3
-	beq .L264
-	mov (56,a3),d0
+	beq .L372
+	mov (_ST+56),d0
 	mov 3,d1
 	mul d0,d1
 	mov d1,a2
-	mov (44,sp),d0
-.L265:
+	mov a3,d0
+.L373:
 	cmp a2,d0
-	bcc .L354
+	bcc .L480
 	clr d1
 	mov d0,a1
 	movbu d1,(_ST+1428,a1)
 	inc d0
-	jmp .L265
-.L354:
+	jmp .L373
+.L480:
 	mov d2,d1
 	mov _ST+64,d0
 	call _pic_line,[],0
 	mov d2,d1
 	mov _ST+88,d0
 	call _pic_line,[],0
-	mov 112,a2
-	add a3,a2
-.L263:
+	mov _ST+112,a2
+.L371:
 	mov d2,d1
 	mov a2,d0
 	call _osd_line,[],0
 	add 12,a2
 	mov _ST+148,d0
 	cmp a2,d0
-	bne .L263
+	bne .L371
 	clr d0
 	call _put,[],0
-	mov (52,a3),d0
-	mov (48,a3),d1
+	mov (_ST+52),d0
+	mov (_ST+48),d1
 	add d1,d0
-	mov d0,(52,a3)
+	mov d0,(_ST+52)
 	call _put_row,[],0
 	inc d2
-	jmp .L261
-.L264:
-	mov (60,a3),d0
+	jmp .L369
+.L372:
+	mov (_ST+60),d0
 	cmp d0,d2
-	bne .L266
-	mov (52,a3),d0
+	bne .L374
+	mov (_ST+52),d0
 	asl 16,d0
-	mov (48,a3),d1
+	mov (_ST+48),d1
 	or d1,d0
 	call _put32,[],0
-.L266:
+.L374:
 	call _chunk_end,[],0
-	mov (60,a3),d0
+	mov (_ST+60),d0
 	cmp d0,d2
-	bne .L267
+	bne .L375
 	clr d0
 	call _put32,[],0
 	mov -1,d0
-	mov d0,(44,a3)
+	mov d0,(_ST+44)
 	mov 1229278788,d0
 	call _put32,[],0
 	call _chunk_end,[],0
-.L267:
+.L375:
 	call _send,[],0
 	cmp 0,d0
-	beq .L286
+	beq .L399
+	call _sign_show,[],0
 	mov 1,d0
 	call _fw_sleep,[],0
-	jmp .L251
-.L353:
+	jmp .L360
+.L479:
 	clr d2
-	jmp .L250
-.L283:
+	jmp .L359
+.L397:
 	mov 1,d2
-	jmp .L250
-.L286:
+	jmp .L359
+.L399:
 	mov 3,d2
-.L250:
-	mov (40,sp),d3
-	cmp 0,d3
-	beq .L269
-	jmp .L255
-.L284:
-	mov 2,d2
-.L255:
-	movhu (62,sp),d0
-	call _fw_block_free,[],0
-.L269:
-	mov (36,a3),d0
+.L359:
+	mov (_ST+36),d0
 	call _fw_close,[],0
 	cmp 0,d0
-	beq .L270
+	beq .L377
 	cmp 0,d2
-	bne .L271
+	bne .L378
 	mov 14,d2
-	jmp .L271
-.L270:
+	jmp .L378
+.L377:
 	cmp d0,d2
-	beq .L272
-.L271:
-	mov (8,a3),d0
+	beq .L353
+.L378:
+	mov (_ST+8),d0
 	cmp 0,d0
-	bne .L192
+	bne .L353
 	call _fw_mounted,[],0
 	cmp 0,d0
-	beq .L192
+	beq .L353
 	mov sp,a0
-	add 64,a0
+	add 56,a0
 	mov a0,d0
 	call _fw_remove,[],0
-	jmp .L192
-.L272:
-	mov (52,sp),d0
-	inc d0
-	mov d0,(16,a3)
-	mov (24,a3),d0
-	inc d0
-	mov d0,(24,a3)
-	jmp .L192
-.L276:
-	mov 10,d2
-	jmp .L192
-.L278:
+	jmp .L353
+.L394:
 	mov 11,d2
-	jmp .L192
-.L281:
+	jmp .L353
+.L395:
 	mov 13,d2
-.L192:
-	mov d2,(28,a3)
+.L353:
+	mov (36,sp),a1
+	cmp 0,a1
+	beq .L380
+	movhu (54,sp),d0
+	call _fw_block_free,[],0
+.L380:
+	mov (_ST+4512),d0
+	mov (_ST+4528),d1
+	or d1,d0
+	beq .L381
+	clr d3
+	mov 3,a2
+.L386:
+	mov d3,d0
+	and 1,d0
+	call _sign_buffer,[],0
+	cmp 0,d0
+	beq .L382
+	mov a2,(16,sp)
+	mov d3,d1
+	asl2 d1
+	add d1,d1
+	and 16,d1
+	add _ST+4500,d1
+	mov d1,(12,sp)
+	mov 896,d1
+	call _sign_do,[],0
+.L382:
+	cmp 3,d3
+	bne .L383
+	mov 60,d0
+	call _fw_sleep,[],0
+	mov 4,d3
+	jmp .L386
+.L383:
+	inc d3
+	cmp 8,d3
+	bne .L386
 	clr d0
-	mov d0,(4,a3)
+	mov d0,(_ST+4528)
+	mov d0,(_ST+4512)
+.L381:
+	cmp 0,d2
+	bne .L300
+	mov (32,sp),d0
+	inc d0
+	mov d0,(_ST+16)
+	mov (_ST+24),d0
+	inc d0
+	mov d0,(_ST+24)
+	jmp .L300
+.L301:
+	mov 12,d2
+	jmp .L300
+.L390:
+	mov 10,d2
+.L300:
+	mov d2,(_ST+28)
+	clr d0
+	mov d0,(_ST+4)
 	mov -1,d0
 	call _fw_wait,[],0
-	jmp .L275
+	jmp .L389
 	.size	_shot_task, .-_shot_task
 	.section	.rodata
 	.align 2
@@ -1673,21 +2237,31 @@ _sig.2:
 	.size	_form.3, 16
 _form.3:
 	.string	"C:\\SHOT0000.PNG"
-	.type	_hidden.4, @object
-	.size	_hidden.4, 3
-_hidden.4:
+	.type	_font.4, @object
+	.size	_font.4, 42
+_font.4:
+	.base64	"Dg4RDhEO"
+	.base64	"ERERBBkR"
+	.base64	"EBERBBkQ"
+	.base64	"Dh8RBBUX"
+	.base64	"ARERBBMR"
+	.base64	"EREKBBMR"
+	.base64	"DhEEDhEP"
+	.type	_hidden.5, @object
+	.size	_hidden.5, 3
+_hidden.5:
 	.string	"\b"
 	.ascii	"\004"
 	.align 1
-	.type	_pal.5, @object
-	.size	_pal.5, 6
-_pal.5:
+	.type	_pal.6, @object
+	.size	_pal.6, 6
+_pal.6:
 	.hword	288
 	.hword	256
 	.hword	0
-	.type	_slot.6, @object
-	.size	_slot.6, 3
-_slot.6:
+	.type	_slot.7, @object
+	.size	_slot.7, 3
+_slot.7:
 	.base64	"AgEA"
 	.type	_wr, @object
 	.size	_wr, 2

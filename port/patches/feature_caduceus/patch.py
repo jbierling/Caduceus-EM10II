@@ -43,7 +43,7 @@ PROP_ART_BKT = 0xD191        # ART bracketing on/off
 # Picture mode (prop 0x9481) copies redirected so a look shot runs as Natural.
 # (call site, stock callee, wrapper symbol, what the value feeds)
 # 0x604F9F03 stays stock: the photo memory planner. For ART modes it sets aside the block that the two-pass photo route
-# (feature_still_fx) needs; for Natural it may not.
+# (feature_still_fx) needs; for Natural it may not. Only a build with feature_precap changes it, see PLAN_READ.
 PICMODE_READS = [
     (0x605B4880, PROP_GETTER, "cad_pm_get", "live-view parameter block"),
     (0x60237DC1, PROP_GETTER, "cad_pm_get_rec", "shot record (+ look index)"),
@@ -51,6 +51,7 @@ PICMODE_READS = [
     (0x6052A69E, PROP_GETTER, "cad_pm_get", "live-view program line"),
     (0x6052BA23, SV_READ, "cad_pm_sv", "Grainy Film doubled limit"),
 ]
+PLAN_READ = (0x604F9F03, PROP_GETTER, "cad_pm_plan", "photo memory planner, only while pre-capture is ready")
 
 
 def _make_jmp5(assemble_asm, site: int, tgt: int, expect_hex: str) -> tuple[bytes, bytes]:
@@ -74,6 +75,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     if film_entry not in ("art-mode", "color-wheel", "both"):
         raise RuntimeError(f"Unknown film_entry {film_entry!r}")
 
+    precap = "feature_precap" in helpers["selected_modules"] and film_entry != "color-wheel"
+
     code_at = alloc.allocate("caduceus_code", 1760, align=4)
     early_at = alloc.allocate("caduceus_early", 384, align=4)
     ro_at = alloc.allocate("caduceus_ro", 256, align=4)
@@ -84,6 +87,9 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     syms = {
         "ENABLE_ART": int(film_entry in ("art-mode", "both")),
         "ENABLE_CC": int(film_entry in ("color-wheel", "both")),
+        "ENABLE_PRECAP": int(precap),
+        "E120_SECTION_LOADED": int(svc["section_loaded_flag"], 16),
+        "E120_PRECAP_PLAN": sec4_ext.PRECAP_PLAN & 0x1FFFFFFF | 0xA0000000,
         "E120_CAD_STATE": CAD_STATE_UNCACHED,
         "E120_MAGIC": E120_MAGIC,
         "E120_STAGE1_CCM": STOCK_STAGE1_CCM,
@@ -193,7 +199,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
 
     # Color Creator needs no pretend-Natural mode, only the look index carried in the shot record.
     reads = PICMODE_READS if film_entry != "color-wheel" else [r for r in PICMODE_READS if r[2] == "cad_pm_get_rec"]
-    for site, callee, sym, what in reads:
+    for site, callee, sym, what in reads + [PLAN_READ] * precap:
         actual = main_dec[site - base : site - base + 7]
         exp = b"\xdd" + struct.pack("<i", callee - site) + actual[5:7]
         assert actual == exp, f"unexpected bytes at {site:#x}: {actual.hex()}"

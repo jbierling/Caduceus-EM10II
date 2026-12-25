@@ -52,13 +52,15 @@ def sign_part(main_dec: bytes, base: int, helpers: dict, state: int) -> tuple[by
         raise RuntimeError("feature_lens_corr: unexpected ISO item")
     struct.pack_into("<HI", item, 2, ITEM_ID, put(struct.pack("<8h", *(*PLACE, sign.W, sign.H) * 2)))
     struct.pack_into("<II", item, 0x38, put(struct.pack("<8H", 0xFFFF, 0, 0, 0, 0, 0, 1147, 0)), put(bytes(4)))
+    nxt = lambda name, stock: int(str(helpers["symbols"].get(name, hex(stock))), 16)
     secs, sym = helpers["assemble_multi_asm"](
         (HERE / "sign.s").read_text(),
         regions={".text": (CODE_AT, DATA_AT)},
         syms={"LC_OFF": uncached(state), "ITEM": put(bytes(item)), "SIGN_ITEM": item_at, "SIGN_PANEL": panel_at,
               "HANDLE_ON": handles[0], "HANDLE_OFF": handles[1], "LABEL_STATE": LABEL_AT + STATE_TEXT,
               "GUI_APP": 0x615E83BC, "WIDGET_CREATE": 0x6095D5F0, "APPEND": 0x6093A4CA, "SET_HANDLE": 0x60971757,
-              "STOCK_CREATE": SLOTS[0][1], "STOCK_DESTROY": SLOTS[1][1]},
+              # modules built before this one can put their own code in front of the stock code
+              "STOCK_CREATE": nxt("panel_create_next", SLOTS[0][1]), "STOCK_DESTROY": nxt("panel_destroy_next", SLOTS[1][1])},
     )
     for where, part in ((LABEL_AT, LABEL), (HELP_AT, HELP), (CODE_AT, secs[".text"]), (END - 4, struct.pack("<I", sec4_ext.SIGN))):
         blob[where - START : where - START + len(part)] = part

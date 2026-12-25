@@ -24,6 +24,14 @@ Upstream credits:
   port/patches/feature_screenshot; the added live view item and the image
   packing of port/patches/feature_lens_corr (sign.s, sign.py). Licence text:
   port/patches/feature_screenshot/LICENSE.fenykl
+- leanderkuehnel0/fovea, a fork of fenykl (MIT, Copyright (c) 2026 Josef
+  Gajdusek; the parts named here by Leander Kühnel): sharing the glow between
+  the camera's three processors in port/patches/feature_still_fx, and
+  pre-capture (port/patches/feature_precap: precap.c, fovea_port.h, glue.s,
+  with the camera addresses they use), and the live view displays
+  (port/patches/feature_osd: model.c, client.c, client_sm.c, osd.c, with the
+  camera addresses they use). Licence text: as for fenykl, and LICENSE.fovea
+  in port/patches/feature_precap and port/patches/feature_osd
 - yogihybo/Olympus-EM5ii-Firmware (Apache-2.0):
   parts of split toning (port/patches/feature_split) and of the screenshot
   function (port/patches/feature_screenshot).

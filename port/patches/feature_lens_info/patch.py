@@ -35,6 +35,8 @@ TAB_A_ROWS, TAB_A_N = 0x60D3B570, 13
 TAB_A_LIST = 0x60D33F58                    # u16 0, u16 n, row ids (which are in initialised data, copied from here:)
 TAB_A_IDS_ROM, TAB_A_IDS_N = 0x601E7BE0, 12
 CONFIG_TAB_A = 0x33
+LIST_LOOKS, N_LIST_LOOKS = 0x60D3C774, 80  # u16 row id, u16 look of its list of values (1 = plain); an id not in it gets a scale
+LIST_LOOKS_IMM, LIST_LOOKS_COUNT = 0x609F96C0, 0x609F96DA   # the only code that uses it: address and number
 # page state, config, list, page: Accessory Port only, no other record opens them
 LIST_PAGE = (0x28, 0x28, 0x2F, 0x18)
 EDIT_PAGE = (0x32, 0x48, 0x33, 0x21)
@@ -116,15 +118,36 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     # --- the row in Custom Menu A ---
     row = words(ROW_ENTRY, 0, *t.text("Lens Info. Settings"), *t.text("Info for lenses without contacts"), 0, 0, 0)
     assert len(row) == 36
+    others = helpers["symbols"]
+    live = "osd_row" in others               # the row of feature_osd, above ours
+    new = [int(others["osd_row"], 16), ROW_ENTRY] if live else [ROW_ENTRY]
+    if live:
+        like = TAB_A_ROWS + 36 * (TAB_A_N - 1)      # AF Targeting Pad: Off and On, in the camera's language
+        if u32(like) != 2 << 16 | 0x363 or u32(like + 4) != 2:
+            raise RuntimeError("feature_lens_info: AF Targeting Pad's row is not as mapped")
+        # RIGHT and OK open the stock list of values, which feature_osd answers for this row
+        row = words(2 << 16 | new[0], 2, *t.text("Live Info"), *t.text("Focus, distance, depth of field")) + rd(like + 24, 12) + row
     rows = t.put(rd(TAB_A_ROWS, 36 * TAB_A_N) + row)
-    patch(TAB_A, words((TAB_A_N + 1) << 16 | 0x846), "Custom Menu A: one more row", words(TAB_A_N << 16 | 0x846))
+    patch(TAB_A, words((TAB_A_N + len(new)) << 16 | 0x846), "Custom Menu A: one more row", words(TAB_A_N << 16 | 0x846))
     patch(TAB_A + 12, words(rows), "Custom Menu A: rows with ours added", words(TAB_A_ROWS))
-    ids = t.put(rd(TAB_A_IDS_ROM, 2 * TAB_A_IDS_N) + struct.pack("<H", ROW_ENTRY))
-    patch(TAB_A_LIST, words((TAB_A_IDS_N + 1) << 16, ids), "Custom Menu A: row ids with ours added")
+    ids = t.put(rd(TAB_A_IDS_ROM, 2 * TAB_A_IDS_N) + struct.pack(f"<{len(new)}H", *new))
+    patch(TAB_A_LIST, words((TAB_A_IDS_N + len(new)) << 16, ids), "Custom Menu A: row ids with ours added")
     if edits[-1]["expect"][:8] != words(TAB_A_IDS_N << 16).hex():
         raise RuntimeError("feature_lens_info: Custom Menu A's row list is not as mapped")
     conf = find(CONFIGS, N_CONFIGS, 36, CONFIG_TAB_A)
     entry = record(ROW_ENTRY, GRP_SUBPAGE, LIST_PAGE[0], sym["li_open_cb"])
+    if live:                                 # the rows with a list of values, 12 B each: ours is a copy of AF Targeting Pad's
+        p, n = u32(conf + 12), u32(conf + 16)
+        lists = rd(p, 12 * n)
+        pad = [lists[i : i + 12] for i in range(0, len(lists), 12) if struct.unpack_from("<I", lists, i + 4)[0] == 0x363]
+        if len(pad) != 1:
+            raise RuntimeError("feature_lens_info: Custom Menu A's rows with a list are not as mapped")
+        patch(conf + 12, words(t.put(lists + pad[0][:4] + words(new[0]) + pad[0][8:]), n + 1), "Custom Menu A: Live Info opens a list")
+        looks = rd(LIST_LOOKS, 4 * N_LIST_LOOKS)
+        if struct.pack("<HH", 0x363, 1) not in looks:
+            raise RuntimeError("feature_lens_info: the lists' looks are not as mapped")
+        patch(LIST_LOOKS_IMM, words(t.put(looks + struct.pack("<HH", new[0], 1))), "Lists of values: ours is a plain list too", words(LIST_LOOKS))
+        patch(LIST_LOOKS_COUNT, bytes([N_LIST_LOOKS + 1]), "Lists of values: one more", bytes([N_LIST_LOOKS]))
     for at, name in ((conf + 20, "RIGHT"), (conf + 28, "OK")):
         p, n = u32(at), u32(at + 4)
         patch(at, words(t.put(rd(p, 24 * n) + entry), n + 1), f"Custom Menu A: {name} opens Lens Info. Settings")
@@ -219,6 +242,11 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     at = lay.TABLES_AT - lay.CODE_AT
     blob[at : at + len(t.data)] = t.data
     blob[lay.SIGN_AT - lay.CODE_AT :] = words(lay.SIGN)
+    if live:                                 # feature_osd keeps its switch in our block of the settings memory
+        at = int(others["osd_link"], 16)
+        if not lay.RECT_AT + 16 * lay.RECTS <= at <= lay.SIGN_AT - 8:
+            raise RuntimeError("feature_lens_info: no room for feature_osd's link")
+        blob[at - lay.CODE_AT : at - lay.CODE_AT + 8] = words(sym["_li_looks_words"], sym["_db_store"])
     edits.append({"kind": "0x100", "addr": f"0x{lay.CODE_AT:08x}", "expect": "ff" * len(blob), "new": bytes(blob).hex(),
                   "is_data": True, "why": f"Lens list: code ({len(code)} B), tables ({len(t.data)} B), zero-filled state"})
     keep = ("li_open_cb", "li_sel_cb", "li_edit_cb", "li_field_cb", "li_kb_load_cb", "li_kb_done_cb", "_li_kb_done",

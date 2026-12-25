@@ -363,21 +363,25 @@ TARGETS["lens_info"] = [*TARGETS["caduceus_both_full_ux"], "feature_lens_info", 
 # that plus the button function that turns lens corrections off; it goes before feature_ir_swap, which needs its state byte
 TARGETS["lens_corr"] = [m for n in TARGETS["lens_info"]
                         for m in (("feature_lens_corr", n) if n == "feature_ir_swap" else (n,))]
-# the release: that plus "Shutter in Video"; it goes before feature_custom_buttons, which makes the menu row
+# that plus "Shutter in Video"; it goes before feature_custom_buttons, which makes the menu row
 TARGETS["movie_s2"] = [m for n in TARGETS["lens_corr"]
                        for m in (("feature_movie_s2", n) if n == "feature_custom_buttons" else (n,))]
-RELEASE_TARGET = "movie_s2"
+# the release: that plus pre-capture and the displays in live view. Both go before feature_lens_corr and feature_ir_swap, which
+# need their symbols; feature_osd passes the panel's destroy call on to feature_precap's, so it goes after it
+TARGETS["precap_osd"] = [m for n in TARGETS["movie_s2"]
+                         for m in (("feature_precap", "feature_osd", n) if n == "feature_lens_corr" else (n,))]
+RELEASE_TARGET = "precap_osd"
 RELEASE_DOCS = ("RELEASE_NOTES.md", "INSTALL.md", "USER_GUIDE.md")
 STATUS_TEXT = ("emulator-tested; partly checked on one camera with nearly identical test builds "
                "(docs/RELEASE_NOTES.md lists what)")
-FW_VERSION = "0.4.1"                       # shown on Setup -> Firmware; --release refuses any other tag
+FW_VERSION = "0.5.0"                       # shown on Setup -> Firmware; --release refuses any other tag
 
 # Not in TARGETS, so --package-all never ships them: the recovery build (stock plus one change) that resets the camera's
 # settings at every start, and a build to try on the camera.
 TEST_TARGETS = {
     "force_defaults": ["recovery_force_defaults"],
 }
-# the release without focusing on half-press in "Shutter in Video"
+# v0.4.1 without focusing on half-press in "Shutter in Video"
 TEST_TARGETS["movie_s2_noaf"] = ["feature_movie_s2_noaf", *TARGETS["movie_s2"]]
 TEST_VERSIONS = {"movie_s2_noaf": "0.3.B"}   # tells a test build apart on the firmware screen
 

@@ -249,7 +249,7 @@ function getBuildSymbols(modNames, filmEntry = 'both') {
       `import json, sys; sys.path.insert(0, 'port/scripts'); import build_em10ii as b, module_layout as ml; ` +
       `cfg = json.loads(open('port/config/e120.json').read()); _, _, bk = b.check_stock_and_decode(cfg); ` +
       `h = {'assemble_asm': b.assemble_asm, 'assemble_multi_asm': b.assemble_multi_asm, 'audit_mn10300_code': b.audit_mn10300_code, ` +
-      `'objdump': b.OBJDUMP, 'ROOT': b.ROOT, 'version': '0.4.1', 'film_entry': '${filmEntry}', ` +
+      `'objdump': b.OBJDUMP, 'ROOT': b.ROOT, 'version': '0.5.0', 'film_entry': '${filmEntry}', ` +
       `'selected_modules': set(${JSON.stringify(modNames)}), 'symbols': {}, ` +
       `'boot1_alloc': ml.SectionTailAllocator(0x6005B7C0, 0x6005FA00, align=4), ` +
       `'boot1_tail_alloc': ml.SectionTailAllocator(0x60128070, 0x60128800, align=4), ` +
@@ -571,10 +571,10 @@ async function testCaduceusAndGamma() {
 
 async function testStageDFullUx() {
   log('\n## 6. Stage D: Full UX Suite (caduceus_both_full_ux - all 13 modules)');
-  const { editsPath, logLine } = buildTarget('caduceus_both_full_ux');
+  const { editsPath, logLine } = buildTarget('precap_osd');
   log(`- build: ${logLine}`);
   const fullMods = [
-    'safety_step3_text', 'feature_sd_loader', 'feature_caduceus', 'feature_gamma', 'feature_split', 'feature_art_ux_gpi', 'feature_look_icon', 'feature_exif_name', 'feature_play_name', 'feature_ir_swap', 'feature_custom_buttons', 'feature_screenshot', 'feature_sharp_off', 'feature_nf_look', 'feature_aspect_pano', 'feature_video_rot', 'feature_still_fx', 'feature_crash_log', 'feature_panapring',
+    'safety_step3_text', 'feature_sd_loader', 'feature_caduceus', 'feature_gamma', 'feature_split', 'feature_art_ux_gpi', 'feature_look_icon', 'feature_exif_name', 'feature_play_name', 'feature_precap', 'feature_osd', 'feature_lens_corr', 'feature_ir_swap', 'feature_movie_s2', 'feature_custom_buttons', 'feature_screenshot', 'feature_sharp_off', 'feature_nf_look', 'feature_aspect_pano', 'feature_video_rot', 'feature_still_fx', 'feature_crash_log', 'feature_panapring', 'feature_lens_info', 'feature_look_page',
   ];
   const syms = getBuildSymbols(fullMods, 'both');
   const crashOut = tp('crash_dump.bin');
@@ -600,7 +600,7 @@ async function testStageDFullUx() {
         assert.equal(s.step(tok).ok, true, `full_ux step ${tok}`);
       }
       const banner = Buffer.from(s.step(`read:${syms.step3_ver_utf16}:12`).hex, 'hex').toString('utf16le').split('\0')[0];
-      assert.equal(banner, '0.4.1', `banner mismatch: ${banner}`);
+      assert.equal(banner, '0.5.0', `banner mismatch: ${banner}`);
       const fxSt = Buffer.from(s.step(`read:${syms.still_fx_state}:16`).hex, 'hex');
       assert.ok(fxSt.readUInt32LE(0) >= 1, `still_fx_hook calls must be >= 1, got ${fxSt.readUInt32LE(0)}`);
       log(`- feature_still_fx: PASS (live S1/S2 calls=${fxSt.readUInt32LE(0)})`);
@@ -691,8 +691,8 @@ async function testStageDFullUx() {
       // 3c) feature_custom_buttons (SID 572 / CUSTOM8 -> Delete Function menu, Off no-op, Peaking, AEL/AFL held-key poll)
       const menuCnt = Buffer.from(s.step('read:0x60D73C8C:4').hex, 'hex').readUInt32LE(0);
       const ordCnt = Buffer.from(s.step('read:0x60D33CA0:4').hex, 'hex').readUInt32LE(0);
-      assert.equal(menuCnt, 9, 'BTN_MENU_NODE item count must be 9');
-      assert.equal(ordCnt, 9, 'BTN_ORDER_ENTRY item count must be 9');
+      assert.equal(menuCnt, 10, 'BTN_MENU_NODE item count must be 10');
+      assert.equal(ordCnt, 10, 'BTN_ORDER_ENTRY item count must be 10');
       // Verify AEL/AFL held-key mirroring via 0x607e8442 (0x02001225 -> physical Delete 0x0084)
       assert.equal(s.step('SET:572=44').ok, true);
       const hUp = parseInt(s.input({ type: 'debug', op: 'call', fn: 0x607e8442, regs: {} }).debug.regs.d0, 16);
@@ -793,14 +793,14 @@ async function testStageDFullUx() {
 async function testPackagedFirmwareBoot() {
   log('\n## 8. Phase 4 Packaged E1209999.BIN Direct Emulator Boot');
   // the release itself (build_em10ii.py --release): its addresses are the ones looked up below
-  const pkgBin = path.join(ROOT, 'dist/v0.4.1/DCOLYMP/E1209999.BIN');
-  const looksBin = path.join(ROOT, 'dist/v0.4.1/EM10MOD/LOOKS.BIN');
+  const pkgBin = path.join(ROOT, 'dist/v0.5.0/DCOLYMP/E1209999.BIN');
+  const looksBin = path.join(ROOT, 'dist/v0.5.0/EM10MOD/LOOKS.BIN');
   assert.equal(fs.existsSync(pkgBin), true, `missing packaged binary: ${pkgBin}`);
   assert.equal(fs.statSync(pkgBin).size, 69599232, 'packaged E1209999.BIN must be 69,599,232 B');
   assert.equal(fs.existsSync(looksBin), true, `missing starter looks: ${looksBin}`);
 
   const fullMods = [
-    'safety_step3_text', 'feature_sd_loader', 'feature_caduceus', 'feature_gamma', 'feature_split', 'feature_art_ux_gpi', 'feature_look_icon', 'feature_exif_name', 'feature_play_name', 'feature_lens_corr', 'feature_ir_swap', 'feature_movie_s2', 'feature_custom_buttons', 'feature_screenshot', 'feature_sharp_off', 'feature_nf_look', 'feature_aspect_pano', 'feature_video_rot', 'feature_still_fx', 'feature_crash_log', 'feature_panapring', 'feature_lens_info', 'feature_look_page',
+    'safety_step3_text', 'feature_sd_loader', 'feature_caduceus', 'feature_gamma', 'feature_split', 'feature_art_ux_gpi', 'feature_look_icon', 'feature_exif_name', 'feature_play_name', 'feature_precap', 'feature_osd', 'feature_lens_corr', 'feature_ir_swap', 'feature_movie_s2', 'feature_custom_buttons', 'feature_screenshot', 'feature_sharp_off', 'feature_nf_look', 'feature_aspect_pano', 'feature_video_rot', 'feature_still_fx', 'feature_crash_log', 'feature_panapring', 'feature_lens_info', 'feature_look_page',
   ];
   const syms = getBuildSymbols(fullMods, 'both');
 
@@ -829,7 +829,7 @@ async function testPackagedFirmwareBoot() {
       assert.equal(s.step(tok).ok, true, `packaged fw screen step ${tok} failed`);
     }
     const banner = Buffer.from(s.step(`read:${syms.step3_ver_utf16}:12`).hex, 'hex').toString('utf16le').split('\0')[0];
-    assert.equal(banner, '0.4.1', `unexpected packaged banner: ${JSON.stringify(banner)}`);
+    assert.equal(banner, '0.5.0', `unexpected packaged banner: ${JSON.stringify(banner)}`);
     const getStr = (id) => {
       const a0 = s.input({ type: 'debug', op: 'call', fn: 0x60946549, regs: { d0: id } }).debug.regs.a0;
       return Buffer.from(s.step(`read:${a0}:48`).hex, 'hex').toString('utf16le').split('\0')[0];
@@ -878,7 +878,7 @@ async function testPackagedFirmwareBoot() {
 
     sum = s.close();
     assert.equal(sum.ok, true, `packaged session close failed: ${JSON.stringify(sum.errors)}`);
-    log(`- packaged_e1209999_boot: PASS (emulator-only; 69,599,232 B OE booted, EP7B v4 count=32, FW="CadOS:0.4.1", UI/SCP="Portra 400", Delete IR toggle LV/SCP+Play OK; photo hooks and EXIF names: see test_look_grain_emu.mjs)`);
+    log(`- packaged_e1209999_boot: PASS (emulator-only; 69,599,232 B OE booted, EP7B v4 count=32, FW="CadOS:0.5.0", UI/SCP="Portra 400", Delete IR toggle LV/SCP+Play OK; photo hooks and EXIF names: see test_look_grain_emu.mjs)`);
   } catch (err) {
     try { s.close(); } catch {}
     throw err;
@@ -1046,13 +1046,13 @@ async function main() {
   const logDir = path.join(ROOT, 'port/docs/test_logs');
   fs.mkdirSync(logDir, { recursive: true });
   const header = [
-    '# Caduceus-EM10II v0.4.1 Automated Emulator Test Log',
+    '# Caduceus-EM10II v0.5.0 Automated Emulator Test Log',
     '',
-    '- **Status:** `emulator-only` (all checks + packaged `dist/v0.4.1/DCOLYMP/E1209999.BIN` boot run in `om-emu` with `OM_EMU_MODEL=E120`; what was seen on a camera: `phase4_hardware.md`)',
+    '- **Status:** `emulator-only` (all checks + packaged `dist/v0.5.0/DCOLYMP/E1209999.BIN` boot run in `om-emu` with `OM_EMU_MODEL=E120`; what was seen on a camera: `phase4_hardware.md`)',
     '- **Stock Firmware:** `OLY_E_120_1400_0000_0000.BIN` (E120 v1.4, SHA-256 `ff9d302318ecf6e06c0b31c181fc6a185e93623e819749db31cec7977fa92052`)',
     '',
   ].join('\n');
-  fs.writeFileSync(path.join(logDir, 'v0.4.1_emu.md'), header + LOG.join('\n') + '\n');
+  fs.writeFileSync(path.join(logDir, 'v0.5.0_emu.md'), header + LOG.join('\n') + '\n');
 }
 
 main().catch((err) => {

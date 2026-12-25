@@ -19,7 +19,13 @@ REGIONS = {
     "feature_look_page": (0x60DB8000, 0x60DBA000),
     "feature_movie_s2": (0x60DBA000, 0x60DBB000),
     "feature_aspect_pano": (0x60DBB000, 0x60E01000),
+    "ir_swap_extra": (0x60E03C00, 0x60E04000),     # a menu table of feature_ir_swap, only with functions of its EXTRA_FUNCS
+    "feature_precap": (0x60E04000, 0x60E08000),
+    "feature_osd": (0x60E08000, 0x60E10000),
 }
+
+# u32, alone in its cache line, always used uncached: 1 while pre-capture has the camera plan its photo memory for a look as for Natural
+PRECAP_PLAN = REGIONS["feature_precap"][1] - 0x140
 
 
 def sign_at(module: str) -> int:

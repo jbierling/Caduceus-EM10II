@@ -9,7 +9,10 @@
  * MIT License, Copyright (c) 2026 Josef Gajdusek, where they are proven on this camera model. The halation is that of Caduceus-EM10IV (feature_halation_cpu), same numbers;
  * the strengths of the glow and the widths of the border are that port's too.
  *
- * All of it runs in the camera's REC_IMAGE task (CPU 0), one job at a time. Compiled by regen.sh to still_fx.gen.s.
+ * Glow and clarity are shared with the camera's other two processors. That idea, the way to start work there and the rules for the caches come from
+ * fovea (sdk/projects/main/main_grain_em10ii.c, https://github.com/leanderkuehnel0/fovea), MIT License, Copyright (c) 2026 Josef Gajdusek.
+ *
+ * All the rest runs in the camera's REC_IMAGE task (CPU 0), one job at a time. Compiled by regen.sh to still_fx.gen.s.
  * MN103 base ISA only. */
 
 typedef unsigned char u8;
@@ -30,7 +33,7 @@ typedef unsigned int u32;
 #define SHOT_PICMODE 0x482Bu		/* u8 */
 #define SHOT_LOOK 19175u		/* u8: look + 1, from feature_caduceus */
 
-#define IMGWORK_MODE 0xA1C2B048u	/* u16: 0 = there is no heap for the block */
+#define IMGWORK_MODE 0xA1C2B048u	/* u16: 1 = heap of 8 raw picture blocks, 2 = of 3, too small for ours, 0 = none */
 #define IMGWORK_STATE 0xA1C2B04Cu	/* u16: bit 0 reserve claimed, bit 1 heap unusable */
 #define POOL_PRIM 0xA1C28708u		/* +4 blocks in use, +0x40 blocks reserved for the heap */
 #define SEQ_KIND 0x615E4520u		/* u16: 1 = plain single shots */
@@ -65,7 +68,18 @@ struct state {
 	u32 border;			/* 0 none, 1..5 white, 6..10 black */
 	u32 started;			/* TIMER when the effects began, 0 = no time limit */
 	u32 spent;			/* microseconds the last photo's effects took */
+	u32 plan;			/* what the helpers work on: struct plan */
+	u32 run;			/* changes when a helper must stop at once */
+	u32 seq;			/* the last request's number, never 0 */
+	u32 helped, alone;		/* parts of the last glow done by the helpers and by CPU 0 */
+	struct request {
+		/* CPU 0 writes */
+		u32 req, cancel, part, run;
+		/* the helper writes */
+		u32 taken, left, done;
+	} ask[4];
 };
+_Static_assert(sizeof(struct state) <= 252, "fits before the signature");
 
 enum why { W_DONE, W_NO_EFFECT, W_JOB, W_MODE, W_DRIVE, W_HEAP, W_BUSY, W_ROUTE_HEAP, W_FACE, W_PICTURE, W_WAITING, W_SLOW };
 
@@ -80,6 +94,8 @@ extern u32 fw_prop(u32 id);
 extern void fw_src_yc(u32 job, struct desc *d);
 extern void fw_flush(void);
 extern void fw_sleep(u32 ms);
+/* Runs fx_help(r) in the CPUCALL task of processor 1 or 2 as soon as that is free. Not 0 = it cannot. */
+extern int fw_post(volatile struct request *r, u32 core);
 /* For each word Y0 Cb Y1 Cr from p to end: adds the next word of the noise at the strength for the brighter or darker of its
  * two pixels, whichever is less. The hot loop, so in assembler. */
 extern void fx_row(u32 *p, u32 *end, const u16 *step, const int *noise);
@@ -146,7 +162,7 @@ static u32 effects(u32 shot)
 /* the heap that holds the block; without it the camera would develop into address 0 and freeze */
 static u32 heap_ready(void)
 {
-	return R16(IMGWORK_MODE) && !(R16(IMGWORK_STATE) & 2);
+	return R16(IMGWORK_MODE) == 1 && !(R16(IMGWORK_STATE) & 2);
 }
 
 /* At most the photo's own raw picture may be in memory, and not in a block the heap is about to claim: the camera waits for
@@ -430,7 +446,7 @@ u32 fx_halo(u32 base, u32 pitch, u32 size, u8 *cells, u32 level, u32 tint)
  * cells around it and interpolated between them. Clarity spreads it to the neighbours; glow about 3 percent of the picture's
  * width, as squares, so that a small bright light still counts next to a dark place, as light itself does, and it never makes a
  * pixel darker. Color stays. Reading and writing the whole picture takes the camera about two
- * seconds whatever is done with it, so there is one pass and as little work per pixel as possible. */
+ * seconds whatever is done with it, so there is one pass and as little work per pixel as possible, and the camera's three processors share it. */
 
 struct soft {
 	const int *at;			/* blur times its share, times 65536, at the middle of each cell */
@@ -519,25 +535,240 @@ static void wide(u16 *cells, u32 gw, u32 gh, struct wide_work *k)
 	}
 }
 
-struct soft_work {
-	u16 clarity[256];
-	u8 limit[LOWEST + 384], bloom[256];
+/* What one processor needs for itself, in whole cache lines */
+struct lane {
 	u32 sum[MOST];			/* one row of cells */
 	int at[MOST], down[MOST];	/* the blur's part at the middle of each cell for the present row, and its change per row */
-	u16 cells[];
+} __attribute__((aligned(64)));
+
+/* Written by CPU 0 before a round, then only read */
+struct plan {
+	u32 paint;			/* 0 = this round measures the cells, 1 = it changes the picture */
+	u32 base, pitch, pairs, h, k, gw, gh, last;
+	int blur;
+	struct soft g;
+	u16 *cells;
+	struct lane *lanes;
+};
+
+struct soft_work {
+	struct lane lanes[3];
+	u16 clarity[256];
+	u8 limit[LOWEST + 384], bloom[256];
+	struct plan plan;
+	u16 cells[] __attribute__((aligned(64)));
 };
 
 /* n pairs with the same blur, by the same rules */
-static void even(u32 *p, u32 n, const struct soft_work *k, int v)
+static void even(u32 *p, u32 n, const struct plan *k, int v)
 {
-	const u8 *limit = k->limit + LOWEST;
-
 	for (u8 *y = (u8 *)p, *end = (u8 *)(p + n); y < end; y += 2) {
-		u32 new = limit[k->clarity[*y] + (v >> 16)];
+		if (k->blur > 0) {
+			u32 new = ((const u8 *)k->g.own)[*y] + (v >> 16);
 
-		if (v < 0 || new > *y)
-			*y = new;
+			if (new > *y)
+				*y = new;
+		} else {
+			*y = k->g.limit[(int)((const u16 *)k->g.own)[*y] + (v >> 16)];
+		}
 	}
+}
+
+#define UNCACHED(p) ((volatile u16 *)(((u32)(p) & 0x3FFFFFFFu) | 0xA0000000u))
+#define MEASURE 8u			/* rows of cells in one part */
+#define PAINT 2u
+
+/* The mean brightness of the cells in MEASURE rows of them */
+static void measure(const struct plan *p, u32 n, u32 *sum)
+{
+	u32 half = 1u << (p->k - 1), apart = half / 2, stop = (n + 1) * MEASURE;
+
+	for (u32 cy = n * MEASURE; cy < stop && cy < p->gh; cy++) {
+		u32 top = cy << p->k, end = top + 2 * half < p->h ? top + 2 * half : p->h, rows = (end - top + apart - 1) / apart;
+		volatile u16 *out = UNCACHED(p->cells + cy * p->gw);
+
+		for (u32 cx = 0; cx < p->gw; cx++)
+			sum[cx] = 0;
+		for (u32 y = top; y < end; y += apart) {
+			const u32 *q = (const u32 *)(p->base + y * p->pitch), *over = q + p->pairs;
+
+			for (u32 cx = 0; cx < p->gw; cx++, q += half)
+				sum[cx] += fx_sum(q, q + half < over ? q + half : over);
+		}
+		for (u32 cx = 0; cx < p->gw; cx++)
+			out[cx] = sum[cx] * 64 / ((cx + 1 < p->gw ? half : p->pairs - cx * half) * rows);
+	}
+}
+
+/* The first row of part n: 0, or the middle of a row of cells, where the blur is worked out anew */
+static u32 first_row(const struct plan *p, u32 n)
+{
+	return n ? (n * PAINT << p->k) - (1u << (p->k - 1)) : 0;
+}
+
+static void paint(const struct plan *p, u32 n, struct lane *own, u32 run)
+{
+	u32 half = 1u << (p->k - 1), gw = p->gw, end = first_row(p, n + 1);
+	int blur = p->blur, *at = own->at, *down = own->down;
+	struct soft g;
+
+	g.at = at;
+	g.strips = p->g.strips;
+	g.bytes = p->g.bytes;
+	g.shift = p->g.shift;
+	g.own = p->g.own;
+	g.limit = p->g.limit;
+	for (u32 y = first_row(p, n); y < end && y < p->h; y++) {
+		u32 *q = (u32 *)(p->base + y * p->pitch);
+
+		if (FX.run != run)
+			return;
+		/* rows between the middles of two rows of cells: from the first one's blur to the second one's */
+		if (!y || y % (2 * half) == half) {
+			const u16 *c = p->cells + (y >> p->k) * gw, *d = y && (y >> p->k) + 1 < p->gh ? c + gw : c;
+
+			for (u32 x = 0; x < gw; x++) {
+				at[x] = c[x] * blur + 32767;
+				down[x] = (d[x] - c[x]) * blur >> p->k;
+			}
+		} else {
+			for (u32 x = 0; x < gw; x++)
+				at[x] += down[x];
+		}
+		even(q, half / 2, p, at[0]);
+		if (blur > 0)
+			fx_bloom(q + half / 2, &g);
+		else
+			fx_clarity(q + half / 2, &g);
+		even(q + p->last, p->pairs - p->last, p, at[g.strips]);
+	}
+}
+
+static void part(const struct plan *p, u32 n, u32 core, u32 run)
+{
+	if (p->paint)
+		paint(p, n, p->lanes + core, run);
+	else
+		measure(p, n, p->lanes[core].sum);
+}
+
+/* --- help from processors 1 and 2 ---
+ * Their caches do not see each other's or CPU 0's. So requests and answers are in uncached memory; each part has its own lines of the picture;
+ * CPU 0 empties its cache before a round, a helper before and after each part.
+ *
+ * A request is taken or cancelled. The helper writes taken, then reads cancel; CPU 0 writes cancel, then reads taken. Each reads back what it wrote,
+ * so that the write has arrived before it looks at the other's. If both happen, the helper says that it left the part (left), and CPU 0 does it. So
+ * every part is done exactly once, also when a processor is busy or asleep and answers much later or never. A request that comes late or twice finds
+ * a number that is taken, and does nothing. Parts are short: other requests of the camera to these processors wait for at most two. */
+
+#define CORE (*(volatile u32 *)0x8050)
+#define ASKS (sizeof(FX.ask) / sizeof(FX.ask[0]))
+#define LAST_WAIT 1000000u		/* microseconds for the helpers to stop when the time is up */
+
+/* On processor 1 or 2, in its CPUCALL task, which has 1024 bytes of stack */
+void fx_help(volatile struct request *r)
+{
+	u32 req = r->req, core = CORE;
+
+	if (!req || r->taken == req || core - 1u > 1u)
+		return;
+	r->taken = req;
+	(void)r->taken;
+	if (r->cancel == req || r->req != req) {
+		r->left = req;
+		r->done = req;
+		return;
+	}
+	fw_flush();
+	part((const struct plan *)FX.plan, r->part, core, r->run);
+	fw_flush();
+	fw_sleep(1);
+	r->done = req;
+}
+
+/* CPU 0: all parts of one round. 1 = the time is up */
+static u32 share_out(struct plan *p, u32 parts, u32 help)
+{
+	u32 next = 0, late = 0, run = FX.run, out[ASKS] = { 0 };
+
+	FX.plan = (u32)p;
+	if (help)
+		fw_flush();
+	while (next < parts && !late) {
+		for (u32 i = 0; help && i < ASKS && next < parts; i++) {
+			volatile struct request *r = &FX.ask[i];
+
+			if (out[i]) {
+				/* a part that was left is done below, with the last ones */
+				if (r->done != out[i] || r->left == out[i])
+					continue;
+				out[i] = 0;
+				FX.helped++;
+			}
+			r->req = 0;
+			r->part = next;
+			r->run = run;
+			r->cancel = 0;
+			if (!++FX.seq)
+				FX.seq = 1;
+			r->req = FX.seq;
+			(void)r->req;
+			if (fw_post(r, 1 + i % 2)) {
+				r->req = 0;
+				help = 0;	/* no more in this round */
+				break;
+			}
+			out[i] = FX.seq;
+			next++;
+		}
+		if (next < parts) {
+			part(p, next++, 0, run);
+			FX.alone++;
+		}
+		late = pause();
+	}
+	/* what nobody has begun is done here; then wait for the rest */
+	for (u32 wait = 0; wait < 2; wait++) {
+		for (u32 i = 0; i < ASKS; i++) {
+			volatile struct request *r = &FX.ask[i];
+			u32 mine = 0, since;
+
+			if (!out[i])
+				continue;
+			if (r->taken != out[i]) {
+				r->cancel = out[i];
+				(void)r->cancel;
+			}
+			if (r->taken != out[i]) {
+				mine = 1;
+			} else {
+				if (!wait)
+					continue;
+				since = R32(TIMER);
+				while (r->done != out[i]) {
+					if (late && FX.run == run) {
+						FX.run++;
+						since = R32(TIMER);
+					}
+					if (late && ((since - R32(TIMER)) & 0x3FFFFFFF) > LAST_WAIT)
+						break;
+					late |= pause();
+				}
+				mine = r->done == out[i] && r->left == out[i];
+			}
+			out[i] = 0;
+			if (!mine) {
+				FX.helped++;
+			} else if (!late) {
+				part(p, r->part, 0, run);
+				FX.alone++;
+				late = pause();
+			}
+		}
+	}
+	if (late && FX.run == run)
+		FX.run++;
+	return late;
 }
 
 /* base, pitch, size as for fx_grain; share: struct state's soft, not 0 */
@@ -545,9 +776,9 @@ void fx_soft(u32 base, u32 pitch, u32 size, struct soft_work *work, u32 share)
 {
 	u16 *cells = work->cells;
 	u32 w = size & 0xFFFF, h = size >> 16, pairs = w / 2, k = w > 2400 ? 5 : w > 1200 ? 4 : 3;	/* cells of 1 << k pixels */
-	u32 half = 1u << (k - 1), gw = (pairs + half - 1) >> (k - 1), gh = (h + 2 * half - 1) >> k, apart = half / 2, last;
-	int blur = 1024 - (int)share, *at = work->at, *down = work->down;
-	struct soft g;
+	u32 half = 1u << (k - 1), gw = (pairs + half - 1) >> (k - 1), gh = (h + 2 * half - 1) >> k;
+	u32 help = !((base | pitch) & 63);	/* else two parts could meet in a cache line */
+	struct plan *p = &work->plan;
 
 	if (pairs < 2 * half)			/* no such picture */
 		return;
@@ -557,33 +788,28 @@ void fx_soft(u32 base, u32 pitch, u32 size, struct soft_work *work, u32 share)
 	}
 	for (int y = -LOWEST; y < 384; y++)
 		work->limit[y + LOWEST] = y < 0 ? 0 : y > 255 ? 255 : y;
-	g.at = at;
-	g.strips = (pairs - half / 2) / half;	/* whole ones; not more than gw - 1 */
-	g.bytes = half * 4;
-	g.shift = k - 2;
-	g.own = blur > 0 ? (const void *)work->bloom : work->clarity;
-	g.limit = work->limit + LOWEST;
-	last = half / 2 + g.strips * half;
-	for (u32 cy = 0; cy < gh; cy++) {
-		u32 top = cy << k, end = top + 2 * half < h ? top + 2 * half : h, rows = (end - top + apart - 1) / apart;
-
-		if (!(cy % 4) && pause())
-			return;
-		for (u32 cx = 0; cx < gw; cx++)
-			work->sum[cx] = 0;
-		for (u32 y = top; y < end; y += apart) {
-			const u32 *p = (const u32 *)(base + y * pitch), *stop = p + pairs;
-
-			for (u32 cx = 0; cx < gw; cx++, p += half)
-				work->sum[cx] += fx_sum(p, p + half < stop ? p + half : stop);
-		}
-		for (u32 cx = 0; cx < gw; cx++) {
-			u32 n = cx + 1 < gw ? half : pairs - cx * half;
-
-			cells[cy * gw + cx] = work->sum[cx] * 64 / (n * rows);
-		}
-	}
-	if (blur > 0) {
+	p->paint = 0;
+	p->base = base;
+	p->pitch = pitch;
+	p->pairs = pairs;
+	p->h = h;
+	p->k = k;
+	p->gw = gw;
+	p->gh = gh;
+	p->blur = 1024 - (int)share;
+	p->cells = cells;
+	p->lanes = work->lanes;
+	p->g.strips = (pairs - half / 2) / half;	/* whole ones; not more than gw - 1 */
+	p->g.bytes = half * 4;
+	p->g.shift = k - 2;
+	p->g.own = p->blur > 0 ? (const void *)work->bloom : work->clarity;
+	p->g.limit = work->limit + LOWEST;
+	p->last = half / 2 + p->g.strips * half;
+	FX.helped = FX.alone = 0;
+	fw_flush();				/* the cells are written past the cache */
+	if (share_out(p, (gh + MEASURE - 1) / MEASURE, help))
+		return;
+	if (p->blur > 0) {
 		wide(cells, gw, gh, (struct wide_work *)(((u32)(cells + gw * gh) + 3) & ~3u));
 	} else {
 		for (u32 y = 0; y < gh; y++)
@@ -591,30 +817,9 @@ void fx_soft(u32 base, u32 pitch, u32 size, struct soft_work *work, u32 share)
 		for (u32 x = 0; x < gw; x++)
 			smooth(cells + x, gh, gw);
 	}
-	for (u32 y = 0; y < h; y++) {
-		u32 *p = (u32 *)(base + y * pitch);
-
-		if (!(y % 64) && pause())
-			return;
-		/* rows between the middles of two rows of cells: from the first one's blur to the second one's */
-		if (!y || y % (2 * half) == half) {
-			const u16 *c = cells + (y ? y >> k : 0) * gw, *d = y && (y >> k) + 1 < gh ? c + gw : c;
-
-			for (u32 x = 0; x < gw; x++) {
-				at[x] = c[x] * blur + 32767;
-				down[x] = (d[x] - c[x]) * blur >> k;
-			}
-		} else {
-			for (u32 x = 0; x < gw; x++)
-				at[x] += down[x];
-		}
-		even(p, half / 2, work, at[0]);
-		if (blur > 0)
-			fx_bloom(p + half / 2, &g);
-		else
-			fx_clarity(p + half / 2, &g);
-		even(p + last, pairs - last, work, at[g.strips]);
-	}
+	p->paint = 1;
+	share_out(p, (h + half + (PAINT << k) - 1) / (PAINT << k), help);
+	fw_flush();				/* the next effect must not see rows from before the helpers' work */
 }
 
 /* --- border: painted over the edges of the picture, so its size stays --- */

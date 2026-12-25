@@ -2,7 +2,7 @@
 /**
  * test_aspect_af_emu.mjs - moving the AF point in 65:24 (id 6) and 21:9 (id 7), GitHub issue 1.
  *   node port/scripts/test_aspect_af_emu.mjs [case ...]
- * Emulator-only. Uses build/movie_s2/edits.json as it is; without arguments every case runs in its own process. Screenshots:
+ * Emulator-only. Uses build/precap_osd/edits.json as it is; without arguments every case runs in its own process. Screenshots:
  * tmp/aspect_af/. The emulator shows the point picker, not the camera's focusing.
  */
 import assert from 'node:assert/strict';
@@ -13,7 +13,7 @@ import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 const ME = fileURLToPath(import.meta.url), ROOT = path.resolve(path.dirname(ME), '../..'), TMP = path.join(ROOT, 'tmp/aspect_af');
-const EDITS = path.join(ROOT, 'build/movie_s2/edits.json');
+const EDITS = path.join(ROOT, 'build/precap_osd/edits.json');
 const LOOKED_UP = '0x609e4f53';                  // end of the shape's lookup; a3 = the picker: +54 its point (0..80), +76 1 = all points
 const KEYS = ['left', 'right', 'up', 'down'], ALL = -1;
 
