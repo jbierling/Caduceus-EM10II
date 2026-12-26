@@ -168,6 +168,14 @@ Test build 0.5.1A (`15f02c0ec1cc7c9c6a4ee978b336c7cfe0b25ce02fa1097b2a296156ebb2
 
 v0.5.2 (`b21b00bcdc1eaaea68de460110ae8ba940c0173771a5b0bad789b8ae675e3fc1`) is built from the same code as 0.5.1A, with a version text one letter shorter, which moves the parts after it in boot1 by four bytes. The release file itself has not been reported from the camera yet.
 
+## After v0.5.2: IR Swap (On) and (Off) in the menu (target `precap_osd`)
+
+Asked for by the user, 2026-12-26. The menu text stands next to the switch, at `CAD_STATE + 0x32`, and the button rewrites its end. It shows the button, not the picture: the look Infrared swaps red and blue itself, so there (On) gives normal colors.
+
+Test build 0.5.2A (`ba2e9df47feabb1823fe49f6287746cc24f2f21cf85d31a80667c329c9bcd101`): v0.5.2 with this change and the version text. All ten emulator suites pass, and the packaged file itself was started in the emulator. On the camera, 2026-12-26, user: "Looks good in camera". Not reported: the individual steps.
+
+v0.5.3 (`4d20795385c786cc785172d80c69f28279415885981f3b3d948dd1b2d983934e`) is built from the same code as 0.5.2A, with a version text one letter shorter, which moves the parts after it in boot1 by four bytes. The release file itself has not been reported from the camera yet.
+
 ## After v0.4.1: SAVING while a screenshot is written (target `precap_osd`)
 
 Test build 0.4.W (`d8cf442be46a9cb67b316d3891738e453815aa7d71042160a97f99e9a8d9da3b`, 0.4.V plus the sign), 2026-12-25, user, in reply to the request to test it: "Tested on camera, looks good."

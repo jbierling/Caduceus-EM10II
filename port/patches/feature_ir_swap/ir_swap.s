@@ -12,6 +12,7 @@
 
     .equ E120_MAGIC,     0x30323145
     .equ ST_IR_TOGGLE,   0x31        /* not 0x17: feature_caduceus counts live view rebuilds down there */
+    .equ ST_IR_TEXT,     0x3a        /* "(Off)" at the end of the menu text at 0x32 */
     .equ IR_BTN_ACT,     85
     .equ IR_FUNC_VAL,    2357
     .equ STOCK_CAT_TBL,  0x60B98C9C
@@ -120,6 +121,15 @@ ir_btn_exec_hook:
     add   1,d0
     and   1,d0
     movbu d0,(ST_IR_TOGGLE,a0)
+    cmp   0,d0                      /* the menu text ends with "(On)" or "(Off)"; "(O" stays */
+    beq   1f
+    mov   0x296e,d1                 /* "n)" */
+    clr   d0
+    bra   2f
+1:  mov   0x6666,d1                 /* "ff" */
+    mov   0x29,d0                   /* ")" */
+2:  movhu d1,(ST_IR_TEXT + 2,a0)
+    movhu d0,(ST_IR_TEXT + 4,a0)
 .Lexec_done:
     ret   [d2,d3,a2,a3],56
 

@@ -1,5 +1,23 @@
 # Release notes: Caduceus for the OM-D E-M10 Mark II
 
+## v0.5.3 (2026-12-26)
+
+For the Olympus OM-D E-M10 Mark II with firmware 1.4 only. Setup > Firmware shows `CadOS 0.5.3`. Still experimental: prepare a second card with the original firmware first ([INSTALL.md](INSTALL.md)). One small change, no new functions.
+
+### Changed since v0.5.2
+
+- **The menu shows whether IR Swap is on:** in Custom Menu B > Button Function it now says **IR Swap (On)** or **IR Swap (Off)**. The text shows the button. The look Infrared swaps red and blue itself, so with that look (On) gives the normal colors.
+
+### What was checked
+
+**On one E-M10 Mark II**, with the last test build. The user's answer: "Looks good in camera." Not reported: each step of the test. That build has the same code as this release; the version text is one letter shorter here, which moves some code by four bytes. The release file itself has run only in the emulator so far.
+
+### Known limits
+
+- The limits of v0.5.1 and v0.5.0 still apply.
+
+`LOOKS.BIN` has not changed.
+
 ## v0.5.2 (2026-12-26)
 
 For the Olympus OM-D E-M10 Mark II with firmware 1.4 only. Setup > Firmware shows `CadOS 0.5.2`. Still experimental: prepare a second card with the original firmware first ([INSTALL.md](INSTALL.md)). One fix, no new functions.

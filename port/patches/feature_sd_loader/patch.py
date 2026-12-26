@@ -85,6 +85,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     if "safety_step4_data" not in selected:
         st_blob = bytearray(64)
         st_blob[28:32] = b"E120"
+        if "feature_ir_swap" in selected:
+            st_blob[0x32:0x40] = b"IR Swap (Off)\0"      # its menu text, see sd_loader.s
         edits.append({
             "kind": "0x100",
             "addr": f"0x{CAD_STATE_ADDR:08x}",

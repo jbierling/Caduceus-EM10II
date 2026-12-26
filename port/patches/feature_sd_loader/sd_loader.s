@@ -21,7 +21,7 @@
  *   +0x1C u32 magic            'E120' (0x30323145)
  *   +0x20 char[17] active_name ASCII active look name, 16 letters and a zero
  *   +0x31 u8  ir_toggle        bit0 = the IR Swap button (feature_ir_swap)
- *   +0x32..0x3f                free
+ *   +0x32 char[14] ir_label    menu text of that button, "IR Swap (Off)" or "IR Swap (On)" (feature_ir_swap)
  */
 
 .equ LB_MAGIC,  0x42375045    /* 'EP7B' */

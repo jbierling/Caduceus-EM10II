@@ -141,7 +141,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     # ---- 1) Assemble Sec 3 CCM hook, Sec 4 Button hooks, Sec 2 Rule hook ----
     n_extra = sum(f[0] in helpers.get("selected_modules", ()) for f in EXTRA_FUNCS)
     ccm_at = boot_alloc.allocate("ir_swap_code", 96, align=4)
-    btn_max, rule_max = 128 + 24 * n_extra, 160 + 8 * n_extra
+    btn_max, rule_max = 136 + 20 * n_extra, 160 + 8 * n_extra
     btn_at = sec4_tail_alloc.allocate("ir_btn_code", btn_max, align=4)
     rule_at = sec2_alloc.allocate("ir_rule_code", rule_max, align=4)
 
@@ -251,10 +251,12 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         patch(rec_va + 12, struct.pack("<I", new_flag), f"VREC sid {sid} flag -> {new_flag:#x}")
 
     # ---- 4) Button UI strings & tables (Button Function picker, Help guide, SCP/LV map) ----
-    str_blob = b"IR Swap\x00Toggle IR channel swap (R<->B).\x00"
+    # The label is in feature_sd_loader's state block, next to the switch, so a reload of section 4 cannot part the two.
+    # Uncached, as ir_swap.s writes it.
+    str_blob = b"Toggle IR channel swap (R<->B).\x00"
     str_at = alloc_blob(sec4_tail_alloc, "ir_btn_strs", str_blob, "IR Swap UI strings")
-    s_label = str_at
-    s_desc = str_at + len(b"IR Swap\x00")
+    s_label = 0xA005FF80 + 0x32
+    s_desc = str_at
     lens_label, lens_desc = (int(helpers["symbols"][f"lens_corr_{n}"], 16) for n in ("label", "help")) if lens else (0, 0)
 
     btn_opts_at = alloc_blob(boot_tail_alloc, "ir_btn_opts",

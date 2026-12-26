@@ -391,7 +391,9 @@ const cases = {
     const ctx = alloc(256), inp = alloc(4096), out = alloc(16384), per = alloc(16384), ce = alloc(16384), put = (a, v) => { const b = Buffer.alloc(4); b.writeUInt32LE(v >>> 0, 0); o.write(a, b); };
     for (const [at, v] of [[4, inp], [8, ce], [12, out], [16, out + 5212], [52, per]]) put(ctx + at, v);
     const frame = (mode) => { o.write(pm, Buffer.from([mode])); put(ctx + 48, 2); put(ctx + 56, 0); o.call(0x604ba774, { a0: ctx }); const b = o.read(out + 88, 18); return Array.from({ length: 9 }, (_, i) => b.readInt16LE(2 * i)); };
-    const press = () => o.do('rec', 'wait:200'), refresh = (v) => o.write(CAD + 0x17, Buffer.from([v])), left = () => o.read(CAD + 0x17, 1)[0];
+    let on = 0; const label = () => o.read(CAD + 0x32, 14).toString('latin1').replace(/\0.*$/, '');
+    assert.equal(label(), 'IR Swap (Off)', 'off at the start');
+    const press = () => { o.do('rec', 'wait:200'); on ^= 1; assert.equal(label(), `IR Swap (${on ? 'On' : 'Off'})`, 'the menu text follows'); }, refresh = (v) => o.write(CAD + 0x17, Buffer.from([v])), left = () => o.read(CAD + 0x17, 1)[0];
     o.do('SET:48=2357');
     for (const mode of [2, 104]) {                          // Natural, and a look
       refresh(0); for (let i = 0; i < 3; i++) frame(mode);
@@ -405,6 +407,9 @@ const cases = {
       }
       if (mode === 2) assert.deepEqual(swapped, plain.map((_, i) => plain[[2, 1, 0, 5, 4, 3, 8, 7, 6][i]]), 'red and blue change places');
     }
+    /* the menu shows it: Custom Menu B, Button Function, first button and its list */
+    o.do('SET:47=2357', 'menu', 'left', 'down*3', 'right', 'down', 'right'); o.do('right'); o.shot('row_off'); o.do('right'); o.shot('list_off');
+    o.do('s1', 'wait:300'); press(); o.do('menu', 'wait:300', 'right'); o.shot('row_on'); o.do('right'); o.shot('list_on');
     o.close(); return 'one press swaps red and blue in every following frame, the next press swaps back; changes on the settings page leave it alone (Natural and a look)';
   },
   noise: async (n) => {                                     // the photo's own record, filled by the camera at the shutter
