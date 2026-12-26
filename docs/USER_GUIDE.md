@@ -1,4 +1,4 @@
-# User guide (v0.5.1)
+# User guide (v0.5.2)
 
 Which parts have been checked on a real camera is listed in [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
@@ -140,10 +140,10 @@ Press the button. **SAVING** shows, normally in the top right corner, until the 
 
 ## Other functions
 
-These are also in the firmware. Moving the focus point in 65:24 and 21:9 and the aperture ring have been tried on a camera; the rest has been tested in the emulator only.
+These are also in the firmware. Moving the focus point in 65:24 and 21:9, the aperture ring and IR Swap have been tried on a camera; the rest has been tested in the emulator only.
 
 - **Delete Function** in Custom Menu B > Button Function: gives the Delete button a job in live view.
-- **IR Swap**, a button function: swaps red and blue for infrared photos. Press again to swap back.
+- **IR Swap**, a button function: swaps red and blue for infrared photos. Press again to swap back. Off at every start. From 0.3.0 to 0.5.1 it switched itself back at once.
 - **65:24 and 21:9** as extra image aspect ratios. The focus point grid shows only the points inside the picture. One press past its edge selects all points.
 - **Panasonic aperture ring:** on lenses that have one, the ring sets the aperture in A and M. At its A position the camera sets it as usual. Other lenses work as in the original firmware.
 

@@ -17,7 +17,7 @@ BOOT1_TAIL_END = 0x60128800
 CCM_HOOK_SITE = 0x604B6B80   # mov (4,sp),a0; movhu (48,sp),d1 (5c04f8bd30)
 CCM_RESUME_ADDR = 0x604B6B85
 
-# Customizable function button support (func_val = 2357, act = 85 -> toggle CAD_STATE+0x17)
+# Customizable function button support (func_val = 2357, act = 85 -> toggle CAD_STATE+0x31)
 NEW_FUNC_VAL = 2357
 IR_BTN_ACT = 85
 

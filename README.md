@@ -21,7 +21,7 @@ Mark II.
 > firmware 1.4 only**. Never install it on any other camera.
 
 > [!NOTE]
-> **Version 0.5.1 is experimental.** It runs on one real camera, where its main features have been tried, some of them
+> **Version 0.5.2 is experimental.** It runs on one real camera, where its main features have been tried, some of them
 > with earlier versions and test builds. Much of the rest has only run in an emulator. See [what was checked](docs/RELEASE_NOTES.md#what-was-checked).
 
 ## Why?
@@ -93,29 +93,29 @@ The next step checks this file and refuses anything other than the official vers
 ### 3. Build your update
 
 ```bash
-python3 port/scripts/build_em10ii.py --from-edits port/releases/v0.5.1/edits.json --dist dist/v0.5.1
+python3 port/scripts/build_em10ii.py --from-edits port/releases/v0.5.2/edits.json --dist dist/v0.5.2
 ```
 
 This takes a minute or so and needs nothing but Python. On Windows, use `python` instead of `python3`.
 
-Your files are now in `dist/v0.5.1/`. The last line printed should end with this checksum:
+Your files are now in `dist/v0.5.2/`. The last line printed should end with this checksum:
 
 ```text
-sha256=bb74e6dc2952992c30067032f6221bf75f800092f834a3662f5fe7ac84ab2354
+sha256=b21b00bcdc1eaaea68de460110ae8ba940c0173771a5b0bad789b8ae675e3fc1
 ```
 
 If it does not, do not install the file.
 
 ### 4. Put it on the camera
 
-1. Make a clearly labelled **rescue card** first: copy the `DCOLYMP` folder from `dist/v0.5.1/restore/` to the
+1. Make a clearly labelled **rescue card** first: copy the `DCOLYMP` folder from `dist/v0.5.2/restore/` to the
    top level of a spare SD card.
-2. Copy the **`DCOLYMP`** and **`EM10MOD`** folders from `dist/v0.5.1/` to the top level of your shooting card.
+2. Copy the **`DCOLYMP`** and **`EM10MOD`** folders from `dist/v0.5.2/` to the top level of your shooting card.
 3. With a **full battery** and the camera off, insert the shooting card.
 4. **Hold OK while switching the camera on**, until the orange card light stays on.
 5. **Wait about two minutes.** Do not switch off, open the battery door or remove the card while it writes.
 6. When it has finished, switch the camera off and on again.
-7. *Setup → Firmware* should read **CadOS 0.5.1**.
+7. *Setup → Firmware* should read **CadOS 0.5.2**.
 8. Delete the `DCOLYMP` folder from your shooting card. **Keep `EM10MOD`**, it holds your looks.
 
 Formatting a card in the camera removes `EM10MOD`, so copy it back afterwards. Without it, the camera shows its own
@@ -206,8 +206,9 @@ If you use **Shutter in Video**, set it to **Stock** first. Insert the rescue ca
   With 0.5.0 a pre-capture burst worked, and with the last test build, the same except for the version text, a photo with glow. The faster glow, the battery percentage, Live Info and the SAVING sign were tried with test builds before it.
   The new pre-capture sign and the fix for 5 photos per second worked in the last test build before 0.5.1, which has
   the same code; only the version text and, by a few bytes, the place of some code differ.
+  IR Swap switched itself back at once from 0.3.0 to 0.5.1; the fix worked in the test build that became 0.5.2.
   How border and grain look, the tints, sharpness, noise filter and halation, the other looks, the rest of the ultra-wide
-  formats, IR swap, pre-capture with RAW, how exact the Live Info numbers are, and Shutter in Video with manual focus have
+  formats, pre-capture with RAW, how exact the Live Info numbers are, and Shutter in Video with manual focus have
   not been confirmed on a camera. With a Panasonic aperture ring, 0.4.0 showed the same numbers as the ring's marks.
 - **Grain, halation, glow and border appear in the saved JPEG**, not in live view or in the review right after the shot.
   Bursts and brackets are taken without them, so pre-capture photos have the look's colors but no glow or grain.

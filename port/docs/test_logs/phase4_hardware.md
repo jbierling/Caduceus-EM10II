@@ -156,7 +156,17 @@ Test build 0.5.B (`05c570165faf4f1452afe1ad2f219d0dbc198823c34a9659e003c0f3f8ad9
 
 Test build 0.5.0C (`c4f7445eb2080addcc21ea27d4685ab77d816f66460f5cd08cc82e5da7db93e1`, both repaired), 2026-12-26, user: "Tested on camera. Looks good." Not reported: the individual test steps. See [precap.md](../precap.md).
 
-v0.5.1 (`bb74e6dc2952992c30067032f6221bf75f800092f834a3662f5fe7ac84ab2354`) is built from the same code as 0.5.0C. Its version text is one letter shorter, so the parts after it in boot1 sit four bytes lower, and the addresses that point to them differ. The release file itself has not been reported from the camera yet.
+v0.5.1 (`bb74e6dc2952992c30067032f6221bf75f800092f834a3662f5fe7ac84ab2354`) is built from the same code as 0.5.0C. Its version text is one letter shorter, so the parts after it in boot1 sit four bytes lower, and the addresses that point to them differ. 2026-12-26, user: "I flashed, it looks good." Not reported: the individual steps.
+
+## After v0.5.1: IR Swap went back by itself (target `precap_osd`)
+
+2026-12-26, user, on the day v0.5.1 was flashed: IR Swap "no longer seems to work"; live view seems to flash briefly as if it changes, then goes back.
+
+Cause, found in the code and repeated in the emulator: since v0.3.0 the button's switch and the counter of forced live view rebuilds (see [look_grain.md](../look_grain.md)) shared the byte `CAD_STATE + 0x17`. The first frame after the press was swapped, then `cad_sync_look` counted the switch down to 0. The switch is now at `CAD_STATE + 0x31`. Test: `test_look_grain_emu.mjs ir_swap`.
+
+Test build 0.5.1A (`15f02c0ec1cc7c9c6a4ee978b336c7cfe0b25ce02fa1097b2a296156ebb2f387`): 0.5.0C's code with three bytes changed and the version text. All ten emulator suites pass, and the packaged file itself was started in the emulator. On the camera, 2026-12-26, user: it "fixes that bug". Not reported: the individual steps.
+
+v0.5.2 (`b21b00bcdc1eaaea68de460110ae8ba940c0173771a5b0bad789b8ae675e3fc1`) is built from the same code as 0.5.1A, with a version text one letter shorter, which moves the parts after it in boot1 by four bytes. The release file itself has not been reported from the camera yet.
 
 ## After v0.4.1: SAVING while a screenshot is written (target `precap_osd`)
 

@@ -16,10 +16,12 @@
  *   +0x13 u8  rot_mode         portrait movie rotation flag
  *   +0x14 u16 log_count        number of CADLOG.TXT writes
  *   +0x16 u8  last_sig         last logged (attempts, sd_state) signature
- *   +0x17 u8  pad
+ *   +0x17 u8  refresh          live view rebuilds still to do (feature_look_page sets it, feature_caduceus counts down)
  *   +0x18 u32 crash_pc         crash info mirror
  *   +0x1C u32 magic            'E120' (0x30323145)
- *   +0x20 char[32] active_name ASCII active look name
+ *   +0x20 char[17] active_name ASCII active look name, 16 letters and a zero
+ *   +0x31 u8  ir_toggle        bit0 = the IR Swap button (feature_ir_swap)
+ *   +0x32..0x3f                free
  */
 
 .equ LB_MAGIC,  0x42375045    /* 'EP7B' */

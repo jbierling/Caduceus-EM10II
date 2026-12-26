@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 
 const ME = fileURLToPath(import.meta.url), ROOT = path.resolve(path.dirname(ME), '../..');
 const TMP = path.join(ROOT, 'tmp/lens_corr'), EDITS = path.join(ROOT, 'build/lens_corr/edits.json');
-const OFF = 0xa01c8f40, LABEL = 0x60db6801, IR = 0x6005ff97, LENS = 2395, IR_SWAP = 2357, SIDS = [47, 48, 49, 571, 56, 51, 53, 572];
+const OFF = 0xa01c8f40, LABEL = 0x60db6801, IR = 0x6005ffb1, LENS = 2395, IR_SWAP = 2357, SIDS = [47, 48, 49, 571, 56, 51, 53, 572];
 const LENS_PTR = 0xa1c0004c, MOUNTED = 0xa1bffdb4, REC_LEN = 20004, ROUTINES = [[0x6015be22, 0x6015c1ee], [0x6015bde4, 0x6015c1ee], [0x6015be6d, 0x6015c846], [0x6015becd, 0x6015c846]];
 const h = (x) => '0x' + (x >>> 0).toString(16);
 

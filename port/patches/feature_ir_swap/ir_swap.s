@@ -7,11 +7,11 @@
  *
  * 2) Customizable button function option (val 2357 -> act 85, "IR Swap"):
  *    Assigning any customizable button (including Delete via feature_custom_buttons)
- *    to "IR Swap" toggles CAD_STATE+0x17 bit 0 when pressed in shooting state.
+ *    to "IR Swap" toggles CAD_STATE+0x31 bit 0 when pressed in shooting state.
  * ============================================================================ */
 
     .equ E120_MAGIC,     0x30323145
-    .equ ST_IR_TOGGLE,   0x17
+    .equ ST_IR_TOGGLE,   0x31        /* not 0x17: feature_caduceus counts live view rebuilds down there */
     .equ IR_BTN_ACT,     85
     .equ IR_FUNC_VAL,    2357
     .equ STOCK_CAT_TBL,  0x60B98C9C
@@ -70,7 +70,7 @@ ir_ret:
 
 /* ---- Section 4 customizable-function hooks (.text_btn) ----
  * Triggered when any Fn/REC/L-Fn/Arrow/Delete button mapped to val 2357 (act=85) is pressed.
- * Toggles ST_IR_TOGGLE (0xA005FF97) bit 0. */
+ * Toggles ST_IR_TOGGLE (0xA005FFB1) bit 0. */
     .section .text_btn,"ax",@progbits
 
 ir_btn_cat_hook:

@@ -246,7 +246,7 @@ const CASES = {
       o.stock(`${key}, single drive`);
     }
     o.do('SET:48=2395', 'rec', 'wait:200'); assert.equal(o.label(), 'Pre-capture (On)'); assert.equal(o.get(0xa01c8f40, 1), 1, 'Lens Correction still works');
-    o.do('SET:48=2357', 'rec', 'wait:200'); assert.equal(o.get(0x6005ff97, 1), 1, 'IR Swap still works'); o.close();
+    o.do('SET:48=2357', 'rec', 'wait:200'); assert.equal(o.get(0x6005ffb1, 1), 1, 'IR Swap still works'); o.close();
     return 'accepted by all 8 buttons; movie, right, down and Delete flip it; Lens Correction and IR Swap still work';
   },
   async words(n) {

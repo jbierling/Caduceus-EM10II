@@ -1,5 +1,23 @@
 # Release notes: Caduceus for the OM-D E-M10 Mark II
 
+## v0.5.2 (2026-12-26)
+
+For the Olympus OM-D E-M10 Mark II with firmware 1.4 only. Setup > Firmware shows `CadOS 0.5.2`. Still experimental: prepare a second card with the original firmware first ([INSTALL.md](INSTALL.md)). One fix, no new functions.
+
+### Changed since v0.5.1
+
+- **Fixed: IR Swap switched itself back at once.** Red and blue changed places for a moment and then went back. This was so in 0.3.0 to 0.5.1. Now they stay swapped until you press the button again or switch the camera off.
+
+### What was checked
+
+**On one E-M10 Mark II**, with the last test build: IR Swap works again. Not reported: each step of the test. That build has the same code as this release; the version text is one letter shorter here, which moves some code by four bytes. The release file itself has run only in the emulator so far.
+
+### Known limits
+
+- The limits of v0.5.1 and v0.5.0 still apply.
+
+`LOOKS.BIN` has not changed.
+
 ## v0.5.1 (2026-12-26)
 
 For the Olympus OM-D E-M10 Mark II with firmware 1.4 only. Setup > Firmware shows `CadOS 0.5.1`. Still experimental: prepare a second card with the original firmware first ([INSTALL.md](INSTALL.md)). One fix and a new sign for pre-capture, no new functions.

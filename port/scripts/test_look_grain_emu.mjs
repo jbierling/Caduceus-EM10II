@@ -386,6 +386,27 @@ const cases = {
     set({ sharp: 1 }); develop(2, 0); assert.equal(gain(), stock[2], 'Natural'); split(0, 0, 0); develop(9, 0xffffffff, 9); assert.equal(gain(), stock[2], 'Color Creator');
     o.close(); return `${count} pairs of tint and amount for shadows and highlights, each at once in live view; Sharpness Off, Low, Med and Camera; stock modes and Color Creator are left alone`;
   },
+  ir_swap: async (n) => {                                   // the button's switch must last: the look page's rebuild counter once shared its byte
+    const o = await open(n), pm = o.prop(0x9481), alloc = (size) => { const p = parseInt(o.call(0x600233df, { d0: size }).regs.a0); o.write(p, Buffer.alloc(size)); return p; };
+    const ctx = alloc(256), inp = alloc(4096), out = alloc(16384), per = alloc(16384), ce = alloc(16384), put = (a, v) => { const b = Buffer.alloc(4); b.writeUInt32LE(v >>> 0, 0); o.write(a, b); };
+    for (const [at, v] of [[4, inp], [8, ce], [12, out], [16, out + 5212], [52, per]]) put(ctx + at, v);
+    const frame = (mode) => { o.write(pm, Buffer.from([mode])); put(ctx + 48, 2); put(ctx + 56, 0); o.call(0x604ba774, { a0: ctx }); const b = o.read(out + 88, 18); return Array.from({ length: 9 }, (_, i) => b.readInt16LE(2 * i)); };
+    const press = () => o.do('rec', 'wait:200'), refresh = (v) => o.write(CAD + 0x17, Buffer.from([v])), left = () => o.read(CAD + 0x17, 1)[0];
+    o.do('SET:48=2357');
+    for (const mode of [2, 104]) {                          // Natural, and a look
+      refresh(0); for (let i = 0; i < 3; i++) frame(mode);
+      const plain = frame(mode); let swapped;
+      for (let round = 0; round < 2; round++) {
+        press(); swapped = frame(mode); assert.notDeepEqual(swapped, plain, `mode ${mode}: the press changes live view`);
+        for (let i = 2; i <= 12; i++) assert.deepEqual(frame(mode), swapped, `mode ${mode}: frame ${i} after the press`);
+        refresh(8); for (let i = 1; i <= 12; i++) assert.deepEqual(frame(mode), swapped, `mode ${mode}: frame ${i} after a change on the settings page`); assert.equal(left(), 0, 'the counter still runs out');
+        press(); for (let i = 1; i <= 12; i++) assert.deepEqual(frame(mode), plain, `mode ${mode}: frame ${i} after the second press`);
+        refresh(7); for (let i = 1; i <= 12; i++) assert.deepEqual(frame(mode), plain, `mode ${mode}: a change on the settings page does not swap, frame ${i}`);
+      }
+      if (mode === 2) assert.deepEqual(swapped, plain.map((_, i) => plain[[2, 1, 0, 5, 4, 3, 8, 7, 6][i]]), 'red and blue change places');
+    }
+    o.close(); return 'one press swaps red and blue in every following frame, the next press swaps back; changes on the settings page leave it alone (Natural and a look)';
+  },
   noise: async (n) => {                                     // the photo's own record, filled by the camera at the shutter
     const o = await open(n), pm = o.prop(0x9481), nf = o.prop(0x9719), rec = (look, v) => o.write(o.u32(CAD) + 64 * look + 24, Buffer.from([v])), CALL = 0x602371f9, s8 = (v) => Buffer.from([v & 255]);
     const site = o.read(CALL, 7); assert.equal(site[0], 0xdd); assert.equal((CALL + site.readInt32LE(1)) >>> 0, o.sym.nf_get);

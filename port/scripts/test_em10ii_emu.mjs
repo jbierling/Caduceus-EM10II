@@ -249,7 +249,7 @@ function getBuildSymbols(modNames, filmEntry = 'both') {
       `import json, sys; sys.path.insert(0, 'port/scripts'); import build_em10ii as b, module_layout as ml; ` +
       `cfg = json.loads(open('port/config/e120.json').read()); _, _, bk = b.check_stock_and_decode(cfg); ` +
       `h = {'assemble_asm': b.assemble_asm, 'assemble_multi_asm': b.assemble_multi_asm, 'audit_mn10300_code': b.audit_mn10300_code, ` +
-      `'objdump': b.OBJDUMP, 'ROOT': b.ROOT, 'version': '0.5.1', 'film_entry': '${filmEntry}', ` +
+      `'objdump': b.OBJDUMP, 'ROOT': b.ROOT, 'version': '0.5.2', 'film_entry': '${filmEntry}', ` +
       `'selected_modules': set(${JSON.stringify(modNames)}), 'symbols': {}, ` +
       `'boot1_alloc': ml.SectionTailAllocator(0x6005B7C0, 0x6005FA00, align=4), ` +
       `'boot1_tail_alloc': ml.SectionTailAllocator(0x60128070, 0x60128800, align=4), ` +
@@ -600,7 +600,7 @@ async function testStageDFullUx() {
         assert.equal(s.step(tok).ok, true, `full_ux step ${tok}`);
       }
       const banner = Buffer.from(s.step(`read:${syms.step3_ver_utf16}:12`).hex, 'hex').toString('utf16le').split('\0')[0];
-      assert.equal(banner, '0.5.1', `banner mismatch: ${banner}`);
+      assert.equal(banner, '0.5.2', `banner mismatch: ${banner}`);
       const fxSt = Buffer.from(s.step(`read:${syms.still_fx_state}:16`).hex, 'hex');
       assert.ok(fxSt.readUInt32LE(0) >= 1, `still_fx_hook calls must be >= 1, got ${fxSt.readUInt32LE(0)}`);
       log(`- feature_still_fx: PASS (live S1/S2 calls=${fxSt.readUInt32LE(0)})`);
@@ -637,7 +637,7 @@ async function testStageDFullUx() {
       assert.ok(ucRead.startsWith('Caduceus Portra Warm'), `UserComment mismatch: ${JSON.stringify(ucRead)}`);
       log('- feature_exif_name: PASS ("Portra Warm" + UserComment)');
 
-      // 3) feature_ir_swap (LOOKS.BIN flag XOR Delete-button toggle @ CAD_STATE+0x17; columns 0/2 swapped per row)
+      // 3) feature_ir_swap (LOOKS.BIN flag XOR Delete-button toggle @ CAD_STATE+0x31; columns 0/2 swapped per row)
       const matBuf = alloc(32);
       const origMat = Buffer.alloc(18);
       [98, 10, 20, 5, 118, 5, 30, 15, 83].forEach((v, i) => origMat.writeInt16LE(v, i * 2));
@@ -646,8 +646,8 @@ async function testStageDFullUx() {
       const swBuf = Buffer.from(s.step(`read:0x${matBuf.toString(16)}:18`).hex, 'hex');
       const swMat = Array.from({ length: 9 }, (_, i) => swBuf.readInt16LE(i * 2));
       assert.deepEqual(swMat, [20, 10, 98, 5, 118, 5, 83, 15, 30]);
-      // Toggle +0x17 = 1 with look_ir = 1 -> cancels out (unmodified)
-      wr(0x6005FF97, Buffer.from([1]));
+      // Toggle +0x31 = 1 with look_ir = 1 -> cancels out (unmodified)
+      wr(0x6005ffb1, Buffer.from([1]));
       wr(matBuf, origMat);
       s.input({ type: 'debug', op: 'call', fn: parseInt(syms.ir_swap_apply, 16), regs: { a0: matBuf } });
       const unBuf = Buffer.from(s.step(`read:0x${matBuf.toString(16)}:18`).hex, 'hex');
@@ -660,7 +660,7 @@ async function testStageDFullUx() {
       assert.deepEqual(Array.from({ length: 9 }, (_, i) => delBuf.readInt16LE(i * 2)), [20, 10, 98, 5, 118, 5, 83, 15, 30]);
       // Restore CAD_STATE for checks 4..7
       wr(0x6005FF91, cadFlags);
-      wr(0x6005FF97, Buffer.from([0]));
+      wr(0x6005ffb1, Buffer.from([0]));
       log(`- feature_ir_swap: PASS (CCM cols 0/2 swapped: [${swMat.join(',')}], Delete XOR toggle OK)`);
 
       // 3b) feature_ir_swap customizable function buttons (SIDs 47,48,49,571,56,51,53 + 572 = 2357 -> act 85)
@@ -678,12 +678,12 @@ async function testStageDFullUx() {
         assert.equal(s.step(`SET:${sid}=2357`).ok, true, `SET:${sid}=2357 must be accepted by validator`);
         assert.equal(s.step(`setting:${sid}`).setting?.value, 2357, `setting:${sid} must read back 2357`);
       }
-      wr(0x6005FF97, Buffer.from([0]));
+      wr(0x6005ffb1, Buffer.from([0]));
       for (const [idx, key] of ['rec', 'right', 'down', 'delete'].entries()) {
         const res = s.step(key, 'wait:200');
         assert.equal(res.gui, 'SS_COMMON/ID_ST_CA_REQ_DISP', `${key} IR toggle must stay in SS_COMMON`);
-        const cur = Buffer.from(s.step('read:0x6005FF97:1').hex, 'hex')[0];
-        assert.equal(cur, (idx + 1) & 1, `${key} must toggle CAD_STATE+0x17 (${cur})`);
+        const cur = Buffer.from(s.step('read:0x6005ffb1:1').hex, 'hex')[0];
+        assert.equal(cur, (idx + 1) & 1, `${key} must toggle CAD_STATE+0x31 (${cur})`);
       }
       if (orig158 !== undefined && orig158 !== null) s.step(`SET:158=${orig158}`);
       log('- feature_ir_swap_buttons: PASS (UI filter=0 & all 8 SIDs incl. Delete/572 accept 2357; rec/right/down/delete toggle 0<->1)');
@@ -710,9 +710,9 @@ async function testStageDFullUx() {
       s.step('delete', 'wait:150');
       // Verify Off (2000) does not toggle IR
       assert.equal(s.step('SET:572=2000').ok, true);
-      wr(0x6005FF97, Buffer.from([0]));
+      wr(0x6005ffb1, Buffer.from([0]));
       s.step('delete', 'wait:150');
-      assert.equal(Buffer.from(s.step('read:0x6005FF97:1').hex, 'hex')[0], 0, 'Delete=Off (2000) must be a no-op for IR');
+      assert.equal(Buffer.from(s.step('read:0x6005ffb1:1').hex, 'hex')[0], 0, 'Delete=Off (2000) must be a no-op for IR');
       log('- feature_custom_buttons: PASS (9-row Button Function menu, held-key [0,1,0], Peaking 568, Off 2000)');
 
       // 4) feature_sharp_off
@@ -793,8 +793,8 @@ async function testStageDFullUx() {
 async function testPackagedFirmwareBoot() {
   log('\n## 8. Phase 4 Packaged E1209999.BIN Direct Emulator Boot');
   // the release itself (build_em10ii.py --release): its addresses are the ones looked up below
-  const pkgBin = path.join(ROOT, 'dist/v0.5.1/DCOLYMP/E1209999.BIN');
-  const looksBin = path.join(ROOT, 'dist/v0.5.1/EM10MOD/LOOKS.BIN');
+  const pkgBin = path.join(ROOT, 'dist/v0.5.2/DCOLYMP/E1209999.BIN');
+  const looksBin = path.join(ROOT, 'dist/v0.5.2/EM10MOD/LOOKS.BIN');
   assert.equal(fs.existsSync(pkgBin), true, `missing packaged binary: ${pkgBin}`);
   assert.equal(fs.statSync(pkgBin).size, 69599232, 'packaged E1209999.BIN must be 69,599,232 B');
   assert.equal(fs.existsSync(looksBin), true, `missing starter looks: ${looksBin}`);
@@ -829,7 +829,7 @@ async function testPackagedFirmwareBoot() {
       assert.equal(s.step(tok).ok, true, `packaged fw screen step ${tok} failed`);
     }
     const banner = Buffer.from(s.step(`read:${syms.step3_ver_utf16}:12`).hex, 'hex').toString('utf16le').split('\0')[0];
-    assert.equal(banner, '0.5.1', `unexpected packaged banner: ${JSON.stringify(banner)}`);
+    assert.equal(banner, '0.5.2', `unexpected packaged banner: ${JSON.stringify(banner)}`);
     const getStr = (id) => {
       const a0 = s.input({ type: 'debug', op: 'call', fn: 0x60946549, regs: { d0: id } }).debug.regs.a0;
       return Buffer.from(s.step(`read:${a0}:48`).hex, 'hex').toString('utf16le').split('\0')[0];
@@ -851,7 +851,7 @@ async function testPackagedFirmwareBoot() {
     assert.equal(exRes.exif.UserComment.trim(), '', 'the power-on template stays stock');
 
     // Verify Delete defaults to Off (2000), toggles IR Swap when mapped (SID 572 = 2357), and keeps Erase in Play mode
-    const rdIrDel = () => Buffer.from(s.step('read:0x6005ff97:1').hex, 'hex')[0];
+    const rdIrDel = () => Buffer.from(s.step('read:0x6005ffb1:1').hex, 'hex')[0];
     assert.equal(s.step('setting:572').setting?.value, 2000, 'SID 572 must default to 2000 (Off)');
     assert.equal(rdIrDel(), 0, 'initial ir_del_toggle must be 0');
     assert.equal(s.step('delete', 'wait:100').gui, 'SS_COMMON/ID_ST_CA_REQ_DISP');
@@ -878,7 +878,7 @@ async function testPackagedFirmwareBoot() {
 
     sum = s.close();
     assert.equal(sum.ok, true, `packaged session close failed: ${JSON.stringify(sum.errors)}`);
-    log(`- packaged_e1209999_boot: PASS (emulator-only; 69,599,232 B OE booted, EP7B v4 count=32, FW="CadOS:0.5.1", UI/SCP="Portra 400", Delete IR toggle LV/SCP+Play OK; photo hooks and EXIF names: see test_look_grain_emu.mjs)`);
+    log(`- packaged_e1209999_boot: PASS (emulator-only; 69,599,232 B OE booted, EP7B v4 count=32, FW="CadOS:0.5.2", UI/SCP="Portra 400", Delete IR toggle LV/SCP+Play OK; photo hooks and EXIF names: see test_look_grain_emu.mjs)`);
   } catch (err) {
     try { s.close(); } catch {}
     throw err;
@@ -1046,13 +1046,13 @@ async function main() {
   const logDir = path.join(ROOT, 'port/docs/test_logs');
   fs.mkdirSync(logDir, { recursive: true });
   const header = [
-    '# Caduceus-EM10II v0.5.1 Automated Emulator Test Log',
+    '# Caduceus-EM10II v0.5.2 Automated Emulator Test Log',
     '',
-    '- **Status:** `emulator-only` (all checks + packaged `dist/v0.5.1/DCOLYMP/E1209999.BIN` boot run in `om-emu` with `OM_EMU_MODEL=E120`; what was seen on a camera: `phase4_hardware.md`)',
+    '- **Status:** `emulator-only` (all checks + packaged `dist/v0.5.2/DCOLYMP/E1209999.BIN` boot run in `om-emu` with `OM_EMU_MODEL=E120`; what was seen on a camera: `phase4_hardware.md`)',
     '- **Stock Firmware:** `OLY_E_120_1400_0000_0000.BIN` (E120 v1.4, SHA-256 `ff9d302318ecf6e06c0b31c181fc6a185e93623e819749db31cec7977fa92052`)',
     '',
   ].join('\n');
-  fs.writeFileSync(path.join(logDir, 'v0.5.1_emu.md'), header + LOG.join('\n') + '\n');
+  fs.writeFileSync(path.join(logDir, 'v0.5.2_emu.md'), header + LOG.join('\n') + '\n');
 }
 
 main().catch((err) => {
