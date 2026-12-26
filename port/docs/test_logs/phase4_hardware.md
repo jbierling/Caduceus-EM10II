@@ -150,6 +150,14 @@ Test build 0.5.A (`b780030c49a277dc101a6f938e7bb28ddf5493ef9f6d10f34f19fe2b0c950
 
 v0.5.0 (`74dda9f6c6be160d3a47ee646c21b8cdf7013b006a6ca9bf7ee7acfe547b4d68`) is 0.5.A with another version text; no other byte of the edits differs. 2026-12-25, user: "Test on camera and 10 picture burst." On the card: this file, 10 files in one pre-capture burst with Velvia 50 and one single photo, no CRASH.BIN.
 
+## After v0.5.0: arrows as the pre-capture sign (target `precap_osd`)
+
+Test build 0.5.B (`05c570165faf4f1452afe1ad2f219d0dbc198823c34a9659e003c0f3f8ad9a7e`), 2026-12-26, user: "Move the pre-capture indicator slightly to the right so it doesn't overlap Myset. I couldn't tell a difference in LV by changing the ♥H fps from 11 to 7. ♥H fps at 5 causes the pre-capture LV to fail with a red indicator (bug). 6 still works."
+
+Test build 0.5.0C (`c4f7445eb2080addcc21ea27d4685ab77d816f66460f5cd08cc82e5da7db93e1`, both repaired), 2026-12-26, user: "Tested on camera. Looks good." Not reported: the individual test steps. See [precap.md](../precap.md).
+
+v0.5.1 (`bb74e6dc2952992c30067032f6221bf75f800092f834a3662f5fe7ac84ab2354`) is built from the same code as 0.5.0C. Its version text is one letter shorter, so the parts after it in boot1 sit four bytes lower, and the addresses that point to them differ. The release file itself has not been reported from the camera yet.
+
 ## After v0.4.1: SAVING while a screenshot is written (target `precap_osd`)
 
 Test build 0.4.W (`d8cf442be46a9cb67b316d3891738e453815aa7d71042160a97f99e9a8d9da3b`, 0.4.V plus the sign), 2026-12-25, user, in reply to the request to test it: "Tested on camera, looks good."

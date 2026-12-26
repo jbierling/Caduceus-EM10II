@@ -21,7 +21,7 @@ Mark II.
 > firmware 1.4 only**. Never install it on any other camera.
 
 > [!NOTE]
-> **Version 0.5.0 is experimental.** It runs on one real camera, where its main features have been tried, some of them
+> **Version 0.5.1 is experimental.** It runs on one real camera, where its main features have been tried, some of them
 > with earlier versions and test builds. Much of the rest has only run in an emulator. See [what was checked](docs/RELEASE_NOTES.md#what-was-checked).
 
 ## Why?
@@ -44,10 +44,10 @@ you make your own. It also adds a few things that owners of old manual lenses wi
   electronic contacts. The one you mark is written into new photos.
 - **Shutter in Video** *(since 0.4.0)*: in movie mode, half-press the shutter button to focus, press it fully to start
   recording and again to stop.
-- **Pre-capture** *(new in 0.5.0)*: hold the shutter button halfway, and when you press fully the camera also saves up to six
+- **Pre-capture** *(since 0.5.0)*: hold the shutter button halfway, and when you press fully the camera also saves up to six
   photos from just before. For the moment you would have missed.
-- **Battery percentage** *(new in 0.5.0)* below the camera's battery sign.
-- **Live Info** *(new in 0.5.0)*: focus distance, depth of field and a focus meter in live view.
+- **Battery percentage** *(since 0.5.0)* below the camera's battery sign.
+- **Live Info** *(since 0.5.0)*: focus distance, depth of field and a focus meter in live view.
 - **Screenshot button:** set a button to save the camera's screen to the card as a PNG file.
 - **A job for the Delete button:** give it a function of its own while you are shooting.
 - **65:24 and 21:9 photo formats:** ultra-wide aspect ratios. You choose among the focus points inside the picture.
@@ -93,29 +93,29 @@ The next step checks this file and refuses anything other than the official vers
 ### 3. Build your update
 
 ```bash
-python3 port/scripts/build_em10ii.py --from-edits port/releases/v0.5.0/edits.json --dist dist/v0.5.0
+python3 port/scripts/build_em10ii.py --from-edits port/releases/v0.5.1/edits.json --dist dist/v0.5.1
 ```
 
 This takes a minute or so and needs nothing but Python. On Windows, use `python` instead of `python3`.
 
-Your files are now in `dist/v0.5.0/`. The last line printed should end with this checksum:
+Your files are now in `dist/v0.5.1/`. The last line printed should end with this checksum:
 
 ```text
-sha256=74dda9f6c6be160d3a47ee646c21b8cdf7013b006a6ca9bf7ee7acfe547b4d68
+sha256=bb74e6dc2952992c30067032f6221bf75f800092f834a3662f5fe7ac84ab2354
 ```
 
 If it does not, do not install the file.
 
 ### 4. Put it on the camera
 
-1. Make a clearly labelled **rescue card** first: copy the `DCOLYMP` folder from `dist/v0.5.0/restore/` to the
+1. Make a clearly labelled **rescue card** first: copy the `DCOLYMP` folder from `dist/v0.5.1/restore/` to the
    top level of a spare SD card.
-2. Copy the **`DCOLYMP`** and **`EM10MOD`** folders from `dist/v0.5.0/` to the top level of your shooting card.
+2. Copy the **`DCOLYMP`** and **`EM10MOD`** folders from `dist/v0.5.1/` to the top level of your shooting card.
 3. With a **full battery** and the camera off, insert the shooting card.
 4. **Hold OK while switching the camera on**, until the orange card light stays on.
 5. **Wait about two minutes.** Do not switch off, open the battery door or remove the card while it writes.
 6. When it has finished, switch the camera off and on again.
-7. *Setup → Firmware* should read **CadOS 0.5.0**.
+7. *Setup → Firmware* should read **CadOS 0.5.1**.
 8. Delete the `DCOLYMP` folder from your shooting card. **Keep `EM10MOD`**, it holds your looks.
 
 Formatting a card in the camera removes `EM10MOD`, so copy it back afterwards. Without it, the camera shows its own
@@ -157,15 +157,16 @@ Looks can be used in two ways, in the same order.
 - In *Custom Menu B → Button Function*, set a button to **Screenshot**. Pictures are saved as `SHOT0000.PNG`,
   `SHOT0001.PNG` and so on, in the top folder of the card. **SAVING** shows on the screen until the file is on the card.
 
-**Pre-capture** *(new in 0.5.0)*
+**Pre-capture** *(since 0.5.0)*
 - In *Custom Menu B → Button Function*, set a button to **Pre-capture**. Choose the drive mode **sequential H Silent** (the one
   with the heart) and S-AF or MF.
-- Press the button: live view shows **PRE-CAPTURE**. Hold the shutter button halfway, and press fully when it happens. The
+- Press the button: live view shows two small round arrows at the lower left. Green means ready, amber that a setting does
+  not fit. Hold the shutter button halfway, and press fully when it happens. The
   camera saves up to six photos from before that moment and goes on until you let go. Let go without pressing fully, and
   nothing is saved.
 - It is off again each time the camera starts. [More details](docs/USER_GUIDE.md#pre-capture).
 
-**Live Info** *(new in 0.5.0)*
+**Live Info** *(since 0.5.0)*
 - Switch it on in *Custom Menu A*, row **Live Info**, or set a button to **Live Info**.
 
 **Shutter in Video** *(since 0.4.0)*
@@ -203,6 +204,8 @@ If you use **Shutter in Video**, set it to **Stock** first. Insert the rescue ca
   Shutter in Video worked with the test build that became 0.4.0: several movies in a row, with and without a half-press
   first, and with the movie button on Stock. The focus point in 65:24 and 21:9 and the F-number fix worked in test builds.
   With 0.5.0 a pre-capture burst worked, and with the last test build, the same except for the version text, a photo with glow. The faster glow, the battery percentage, Live Info and the SAVING sign were tried with test builds before it.
+  The new pre-capture sign and the fix for 5 photos per second worked in the last test build before 0.5.1, which has
+  the same code; only the version text and, by a few bytes, the place of some code differ.
   How border and grain look, the tints, sharpness, noise filter and halation, the other looks, the rest of the ultra-wide
   formats, IR swap, pre-capture with RAW, how exact the Live Info numbers are, and Shutter in Video with manual focus have
   not been confirmed on a camera. With a Panasonic aperture ring, 0.4.0 showed the same numbers as the ring's marks.

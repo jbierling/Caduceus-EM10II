@@ -199,7 +199,7 @@
       "sections": [4],
       "estimated_bytes": 16384,
       "status": "partly checked on the camera",
-      "notes": "Saving the early frames and letting them go works on the camera (2026-12-24 and 25, JPEG, S-AF and MF); RAW and the rest are emulator-only. Off at every start; until its button is pressed the shooting code is the original one. Silent sequential H, S-AF or MF, flash and long-exposure noise reduction off. From fovea (MIT). Bursts cannot run in the emulator. In the release since v0.5.0. See port/docs/precap.md."
+      "notes": "Saving the early frames and letting them go works on the camera (2026-12-24 and 25, JPEG, S-AF and MF); RAW and the rest are emulator-only. Off at every start; until its button is pressed the shooting code is the original one. Silent sequential H, S-AF or MF, flash and long-exposure noise reduction off. From fovea (MIT). Bursts cannot run in the emulator. In the release since v0.5.0; the arrows as its sign and heart H fps 5 since v0.5.1. See port/docs/precap.md."
     },
     "feature_split": {
       "title": "Split toning: a look's colors for shadows and highlights",

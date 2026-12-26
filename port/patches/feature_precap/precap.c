@@ -23,6 +23,9 @@
 #include "fovea_port.h"
 
 enum { PC_NONE, PC_READY, PC_NOT_READY, PC_ERROR };	/* the sign's images, in the order of sign.py */
+#define PC_EVENT 0x7E48u		/* to the live view panel; next to feature_osd's 0x7E47 */
+#define PC_LOOK_MS 100u			/* how often the task compares the sign with the settings */
+#define PC_AGAIN_MS 2000u		/* without an answer the message is sent again */
 
 #define PRECAP_N 6u			/* frames held; one PRIM/THUM block must stay free */
 #define PRECAP_DEEP (PRECAP_N + 1u)	/* deeper than this trips the fail-safe */
@@ -234,6 +237,10 @@ struct precap_state {
 	uint32_t check_t;
 	volatile uint32_t last_fail;	/* shown in the menu text */
 	uint32_t current[PRECAP_SLOTS];	/* our entry while it is in the table word, else 0 */
+	/* the sign: which image it has (GUI task), and the task's message about it */
+	volatile uint32_t shown;
+	volatile bool posted;
+	uint32_t look_t, post_t;
 };
 
 extern struct precap_state precap;	/* zero-filled RAM next to the code, 0x100 bytes */
@@ -244,13 +251,16 @@ _Static_assert(sizeof(struct precap_state) <= 0x100, "patch.py keeps 0x100 bytes
    everything held is dropped. Only bursts are taken with it, and those get no effect that needs the large block. */
 extern volatile uint32_t precap_plan;
 
+/* the live view information panel that has our sign, 0 = none (glue.s) */
+extern volatile uint32_t pc_sign_panel;
+
 /* called from glue.s */
 unsigned int precap_frame_done(void *seq);
 void precap_take_fail(void *seq);
 void precap_take_end(void *seq);
 void precap_main(void);
 void pc_toggle(void);
-uint32_t pc_sign(char *text);
+uint32_t pc_sign(char *text, uint32_t item);
 
 /* the compiler clears structures with it */
 void *memset(void *to, int value, unsigned int n);
@@ -827,7 +837,8 @@ static bool precap_state_ok(uint32_t s)
 	switch (s) {
 	case 12: case 13: case 14:		/* StlRdy1, StlRdy2, StlTake */
 	case 18: case 19:			/* StlEnd1, StlEnd2 */
-	case 24: case 26: case 27: case 28: case 29: case 30: /* HsContTake1/3/4, Wait, Rdy, End */
+	/* HsContTake1..4, Wait, Rdy, End. Not in fovea: 25, HsContTake2, where the camera waits when H fps is 5 */
+	case 24: case 25: case 26: case 27: case 28: case 29: case 30:
 		return true;
 	default:
 		return s < PRECAP_ST_STLRDY1;
@@ -1420,6 +1431,37 @@ static uint32_t precap_clock(void)
 	return st->ms;
 }
 
+/* Which image the sign should have. */
+static uint32_t pc_image(void)
+{
+	if (!precap.want)
+		return PC_NONE;
+	if (precap.failed)
+		return PC_ERROR;
+	return precap_gate() ? PC_NOT_READY : PC_READY;
+}
+
+/* Not in fovea: the sign follows the settings. Only the GUI task may change it, so it gets a message, which glue.s takes. */
+static void pc_watch(uint32_t t)
+{
+	struct precap_state *st = &precap;
+	uint32_t app;
+
+	if (t - st->look_t < PC_LOOK_MS)
+		return;
+	st->look_t = t;
+	app = fovea_rd32(FW_GUI_APP);
+	if (!pc_sign_panel || !fovea_dram_ptr(app, 4) || fovea_rd32(app + FW_GUI_APP_PANEL) != pc_sign_panel ||
+	    st->shown == pc_image())
+		return;
+	if (st->posted && t - st->post_t < PC_AGAIN_MS)
+		return;
+	st->posted = true;
+	st->post_t = t;
+	if (!fw_post(PC_EVENT))
+		st->posted = false;
+}
+
 static void precap_poll(void)
 {
 	struct precap_state *st = &precap;
@@ -1435,6 +1477,7 @@ static void precap_poll(void)
 	precap_fail_poll();
 	precap_ctl(t);
 	precap_slots_poll();
+	pc_watch(t);
 }
 
 void precap_main(void)
@@ -1483,17 +1526,14 @@ void pc_toggle(void)
 	}
 }
 
-/* Which image the sign shows; the text in the menu follows. */
-uint32_t pc_sign(char *text)
+/* The image for the sign, if there is one now (item), and the text in the menu. */
+uint32_t pc_sign(char *text, uint32_t item)
 {
-	uint32_t e = precap.last_fail, sign;
+	uint32_t e = precap.last_fail, sign = pc_image();
 
-	if (!precap.want)
-		sign = PC_NONE;
-	else if (precap.failed)
-		sign = PC_ERROR;
-	else
-		sign = precap_gate() ? PC_NOT_READY : PC_READY;
+	precap.posted = false;
+	if (item)
+		precap.shown = sign;
 	*text++ = '(';
 	if (sign == PC_ERROR || (!precap.want && e == PRECAP_F_TASK)) {
 		*text++ = 'E';

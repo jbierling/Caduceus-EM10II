@@ -129,7 +129,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     def assemble(consts: int, syms: dict) -> tuple[dict, dict]:
         return helpers["assemble_multi_asm"](
             source, regions={".text": (CODE_AT, END), ".rodata": (consts, consts + 0x400)},
-            syms={**STOCK, "NEXT_DESTROY": int(str(helpers["symbols"].get("panel_destroy_next", hex(DESTROY_STOCK))), 16), **syms},
+            syms={**STOCK, "NEXT_DESTROY": int(str(helpers["symbols"].get("panel_destroy_next", hex(DESTROY_STOCK))), 16),
+                  "STOCK_MESSAGE": int(str(helpers["symbols"].get("panel_message_next", hex(PANEL_MESSAGE[1]))), 16), **syms},
             audit=False)
 
     # first pass for the sizes; no address changes the length of the code

@@ -6,11 +6,11 @@ Status: on a camera, test build 0.4.J (2026-12-24, the user's answer, see `test_
 
 1. Custom Menu B, Button Function: give a button "Pre-capture".
 2. Drive: sequential H Silent (heart). Focus S-AF or MF. Long-exposure noise reduction (Noise Reduct.) Off.
-3. Press the button. Live view shows a sign: `PRE-CAPTURE` (ready), `PRE: NOT READY` (a setting does not fit) or `PRE: ERROR` (it stopped itself). The menu text shows On, Off or the number of the failure, for example `(E22)`.
+3. Press the button. Live view shows two small round arrows at the lower left, right of the places of the camera's signs for a recalled Myset, AE lock and depth of field preview: green (ready), amber (a setting does not fit) or red (it stopped itself). Up to v0.5.0 the sign was a yellow text. The menu text shows On, Off or the number of the failure, for example `(E22)`.
 4. Hold the shutter button halfway. 0.3 s after focus the camera starts taking frames and keeps the last six in memory.
 5. Press fully: those six are saved, then the burst goes on until you let go. Let go without a full press: nothing is saved.
 
-A full press within the first 0.3 s gives the camera's own burst. The switch is off after every start. The sign is drawn again when the live view screen is; after a change by a direct button it can lag behind until then.
+A full press within the first 0.3 s gives the camera's own burst. The switch is off after every start. The sign follows the settings by itself, within about 0.2 s.
 
 It stays out of the way with: C-AF, flash, noise reduction On or Auto, any bracketing, interval shooting, Live Bulb, Live Composite, multiple exposure and the other special sequences, and Video mode (where "Shutter in Video" makes a full press record). After such a sequence the camera remembers its kind; one normal photo makes pre-capture ready again.
 
@@ -26,6 +26,8 @@ Glow, grain, halation and border are not added to bursts, so these photos have n
 - **Fail-safe.** Each step checks what the stock routine did. If something is not as expected, held frames are let go, our press is released, the stock words go back, and nothing starts until the user switches off and on. The numbers are in `precap.c`, `enum precap_fail`.
 
 Changed from fovea: no log, a number for each failure, never in Video mode, our own switch, sign and table code. Addresses: fovea's `sdk/arch/em10ii/firmware.toml`.
+
+**Sign:** 24 x 24, the size of the camera's green focus sign, at 134, 383 of 640 x 480 (0.5.B: 23, 380, on top of the Myset sign); the shape is the one of Caduceus-EM10IV. Colors of the live view palette: 0x07 green, 0x37 amber, 0x36 red. Only the camera's screen task may change it: the task compares every 0.1 s and sends the panel the event 0x7e48 (`pc_watch`), which `pc_panel_message` takes. `feature_osd` owns the panel's message word and calls ours through `panel_message_next`; without it the word is ours.
 
 **Memory:** `0x60e04000..0x60e08000` in the gap after section 4 (pictures and texts, code, state).
 
@@ -72,7 +74,22 @@ Test build 0.4.Y (`5b2d71bd37c9dfd142bfbcd66026d6e9646fce43cc49e65cd4b5639cfca6e
 
 Test build 0.5.A (`b780030c49a277dc101a6f938e7bb28ddf5493ef9f6d10f34f19fe2b0c950088`, `dist/combined_test_build_5A`): 0.4.Z without the numbers, built from the repo's own source. All suites pass (`emulator-only`); with LOOKS.BIN missing or cut short 9 screens equal stock.
 
+Test build 0.5.B (`05c570165faf4f1452afe1ad2f219d0dbc198823c34a9659e003c0f3f8ad9a7e`, `dist/precap_sign_test_build_5B`): v0.5.0 with the arrows as the sign. On the camera (user, 2026-12-26) the sign works; it covered the Myset sign, and with ♥H fps 5 pre-capture stopped itself with the red sign.
+
+**♥H fps 5 (repaired in 0.5.0C).** Take state 25, HsContTake2, was missing in `precap_state_ok` (as in fovea), so the first one while frames were held stopped pre-capture. The camera goes there (`0x60232084`) when a frame is done before timer 49 (flag 0x80000020) has run out. That timer grows with the time between frames, 200 ms at 5 fps, so faster settings pass 26 and 27 instead. All three go on to HsContWait. Read from the code; the emulator case `slow` gave failure 6 before the repair. The number on the camera was not reported.
+
+Test build 0.5.0C (`c4f7445eb2080addcc21ea27d4685ab77d816f66460f5cd08cc82e5da7db93e1`, `dist/precap_sign_test_build_0.5.0C`): 0.5.B with this repair and the sign further right. On the camera (user, 2026-12-26): "Looks good", not step by step. In the emulator all suites pass; with LOOKS.BIN missing or cut short 9 screens equal stock. v0.5.1 is the same code with a shorter version text, which moves the parts in boot1 by four bytes.
+
 - **Memory:** a glow photo uses a block that takes 8 of the camera's 12 places for raw pictures while it is developed. Pre-capture holds up to six. If it starts while such a photo is still being saved, it may find no free place; after 2 s without one it stops itself (`E5`) and frees its frames. The other way round, a photo taken while a burst is still being saved is developed without glow. Neither can be tried in the emulator. On the camera the user could not bring either about: the drive mode cannot be changed while a file is being saved.
 - **Focus meter in manual focus:** it lets go at the half-press, 0.3 s before pre-capture starts taking frames.
 - **Signs:** all fit next to each other in live view.
 - **Emulator:** all suites pass on this build. The bursts played by `test_precap_emu` also pass with Live Info on. With LOOKS.BIN missing or cut short, 9 screens equal stock. Expected values that differ from v0.4.1: lens list 13 steps down and section end `0x60e10000`; ring state `0xa005f398`; order of button functions Lens Correction, Live Info, Pre-capture, Screenshot; 10 button rows.
+
+## Speed of live view while it holds frames
+
+Read from the code, not measured on a camera.
+
+- While frames are held, the camera's own silent burst runs. It starts live view again after each frame is read out, and live view gets only the time that is left until the next one.
+- The burst runs at the camera's limit, 11 frames a second. There is no wait in it to take out, so the module cannot speed live view up at that rate. Caduceus-EM10IV's module has nothing for it either.
+- With a lower ♥H fps (Custom Menu C, 5 to 11) the camera waits between frames (timer 47, `0x6023551c`) and live view should get that time. The drive stays silent sequential H, which is what pre-capture asks for. Six held frames then go back further: about 1.2 s at 5 fps, 0.55 s at 11 fps.
+- On the camera (user, 2026-12-26): no difference seen in live view between 11 and 7 fps; 5 fps could not be judged because of the failure above.

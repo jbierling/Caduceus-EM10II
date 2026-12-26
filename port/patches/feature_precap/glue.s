@@ -221,10 +221,28 @@ pc_changed:
 9:  call  pc_show,[],16
     ret   [],8
 
+/* the panel's message entry: a0 = panel, d0 = code. PC_EVENT comes from the task when the sign has to change */
+.global pc_panel_message
+pc_panel_message:
+    cmp   0x7e48,d0
+    beq   1f
+    jmp   STOCK_MESSAGE
+1:  add   -4,sp
+    call  pc_changed,[],8
+    clr   d0
+    ret   [],4
+
+.global _fw_post
+_fw_post:
+    add   -4,sp
+    call  GUI_POST,[a2],64
+    ret   [],4
+
 /* a0 = the item, 0 = only the menu text. Entered with "call pc_show,[],16" */
 pc_show:
     mov   a0,(12,sp)
     mov   LABEL_STATE,d0
+    mov   a0,d1
     calls _pc_sign
     mov   (12,sp),a0
     cmp   0,a0

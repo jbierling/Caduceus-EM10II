@@ -249,7 +249,7 @@ function getBuildSymbols(modNames, filmEntry = 'both') {
       `import json, sys; sys.path.insert(0, 'port/scripts'); import build_em10ii as b, module_layout as ml; ` +
       `cfg = json.loads(open('port/config/e120.json').read()); _, _, bk = b.check_stock_and_decode(cfg); ` +
       `h = {'assemble_asm': b.assemble_asm, 'assemble_multi_asm': b.assemble_multi_asm, 'audit_mn10300_code': b.audit_mn10300_code, ` +
-      `'objdump': b.OBJDUMP, 'ROOT': b.ROOT, 'version': '0.5.0', 'film_entry': '${filmEntry}', ` +
+      `'objdump': b.OBJDUMP, 'ROOT': b.ROOT, 'version': '0.5.1', 'film_entry': '${filmEntry}', ` +
       `'selected_modules': set(${JSON.stringify(modNames)}), 'symbols': {}, ` +
       `'boot1_alloc': ml.SectionTailAllocator(0x6005B7C0, 0x6005FA00, align=4), ` +
       `'boot1_tail_alloc': ml.SectionTailAllocator(0x60128070, 0x60128800, align=4), ` +
@@ -600,7 +600,7 @@ async function testStageDFullUx() {
         assert.equal(s.step(tok).ok, true, `full_ux step ${tok}`);
       }
       const banner = Buffer.from(s.step(`read:${syms.step3_ver_utf16}:12`).hex, 'hex').toString('utf16le').split('\0')[0];
-      assert.equal(banner, '0.5.0', `banner mismatch: ${banner}`);
+      assert.equal(banner, '0.5.1', `banner mismatch: ${banner}`);
       const fxSt = Buffer.from(s.step(`read:${syms.still_fx_state}:16`).hex, 'hex');
       assert.ok(fxSt.readUInt32LE(0) >= 1, `still_fx_hook calls must be >= 1, got ${fxSt.readUInt32LE(0)}`);
       log(`- feature_still_fx: PASS (live S1/S2 calls=${fxSt.readUInt32LE(0)})`);
@@ -793,8 +793,8 @@ async function testStageDFullUx() {
 async function testPackagedFirmwareBoot() {
   log('\n## 8. Phase 4 Packaged E1209999.BIN Direct Emulator Boot');
   // the release itself (build_em10ii.py --release): its addresses are the ones looked up below
-  const pkgBin = path.join(ROOT, 'dist/v0.5.0/DCOLYMP/E1209999.BIN');
-  const looksBin = path.join(ROOT, 'dist/v0.5.0/EM10MOD/LOOKS.BIN');
+  const pkgBin = path.join(ROOT, 'dist/v0.5.1/DCOLYMP/E1209999.BIN');
+  const looksBin = path.join(ROOT, 'dist/v0.5.1/EM10MOD/LOOKS.BIN');
   assert.equal(fs.existsSync(pkgBin), true, `missing packaged binary: ${pkgBin}`);
   assert.equal(fs.statSync(pkgBin).size, 69599232, 'packaged E1209999.BIN must be 69,599,232 B');
   assert.equal(fs.existsSync(looksBin), true, `missing starter looks: ${looksBin}`);
@@ -829,7 +829,7 @@ async function testPackagedFirmwareBoot() {
       assert.equal(s.step(tok).ok, true, `packaged fw screen step ${tok} failed`);
     }
     const banner = Buffer.from(s.step(`read:${syms.step3_ver_utf16}:12`).hex, 'hex').toString('utf16le').split('\0')[0];
-    assert.equal(banner, '0.5.0', `unexpected packaged banner: ${JSON.stringify(banner)}`);
+    assert.equal(banner, '0.5.1', `unexpected packaged banner: ${JSON.stringify(banner)}`);
     const getStr = (id) => {
       const a0 = s.input({ type: 'debug', op: 'call', fn: 0x60946549, regs: { d0: id } }).debug.regs.a0;
       return Buffer.from(s.step(`read:${a0}:48`).hex, 'hex').toString('utf16le').split('\0')[0];
@@ -878,7 +878,7 @@ async function testPackagedFirmwareBoot() {
 
     sum = s.close();
     assert.equal(sum.ok, true, `packaged session close failed: ${JSON.stringify(sum.errors)}`);
-    log(`- packaged_e1209999_boot: PASS (emulator-only; 69,599,232 B OE booted, EP7B v4 count=32, FW="CadOS:0.5.0", UI/SCP="Portra 400", Delete IR toggle LV/SCP+Play OK; photo hooks and EXIF names: see test_look_grain_emu.mjs)`);
+    log(`- packaged_e1209999_boot: PASS (emulator-only; 69,599,232 B OE booted, EP7B v4 count=32, FW="CadOS:0.5.1", UI/SCP="Portra 400", Delete IR toggle LV/SCP+Play OK; photo hooks and EXIF names: see test_look_grain_emu.mjs)`);
   } catch (err) {
     try { s.close(); } catch {}
     throw err;
@@ -1046,13 +1046,13 @@ async function main() {
   const logDir = path.join(ROOT, 'port/docs/test_logs');
   fs.mkdirSync(logDir, { recursive: true });
   const header = [
-    '# Caduceus-EM10II v0.5.0 Automated Emulator Test Log',
+    '# Caduceus-EM10II v0.5.1 Automated Emulator Test Log',
     '',
-    '- **Status:** `emulator-only` (all checks + packaged `dist/v0.5.0/DCOLYMP/E1209999.BIN` boot run in `om-emu` with `OM_EMU_MODEL=E120`; what was seen on a camera: `phase4_hardware.md`)',
+    '- **Status:** `emulator-only` (all checks + packaged `dist/v0.5.1/DCOLYMP/E1209999.BIN` boot run in `om-emu` with `OM_EMU_MODEL=E120`; what was seen on a camera: `phase4_hardware.md`)',
     '- **Stock Firmware:** `OLY_E_120_1400_0000_0000.BIN` (E120 v1.4, SHA-256 `ff9d302318ecf6e06c0b31c181fc6a185e93623e819749db31cec7977fa92052`)',
     '',
   ].join('\n');
-  fs.writeFileSync(path.join(logDir, 'v0.5.0_emu.md'), header + LOG.join('\n') + '\n');
+  fs.writeFileSync(path.join(logDir, 'v0.5.1_emu.md'), header + LOG.join('\n') + '\n');
 }
 
 main().catch((err) => {

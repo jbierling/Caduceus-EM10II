@@ -21,7 +21,7 @@ This is unofficial firmware. Flashing can damage the camera. You do it at your o
 3. Hold **OK** and switch the camera on. Keep holding OK until the orange card light stays on, then let go.
 4. Wait about two minutes. **Do not switch the camera off, open the battery door or take the card out** while it writes.
 5. When it has finished, switch the camera off and on again.
-6. Setup > Firmware should show `CadOS 0.5.0`.
+6. Setup > Firmware should show `CadOS 0.5.1`.
 7. Delete `DCOLYMP/E1209999.BIN` from the card, so that it is not flashed again by accident.
 
 Keep `EM10MOD/LOOKS.BIN` on every card you shoot with. Formatting a card in the camera removes it. Without it the camera uses its own ART filters.

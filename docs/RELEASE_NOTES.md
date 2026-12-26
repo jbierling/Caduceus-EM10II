@@ -1,5 +1,30 @@
 # Release notes: Caduceus for the OM-D E-M10 Mark II
 
+## v0.5.1 (2026-12-26)
+
+For the Olympus OM-D E-M10 Mark II with firmware 1.4 only. Setup > Firmware shows `CadOS 0.5.1`. Still experimental: prepare a second card with the original firmware first ([INSTALL.md](INSTALL.md)). One fix and a new sign for pre-capture, no new functions.
+
+### Changed since v0.5.0
+
+- **Fixed: pre-capture stopped itself with the burst speed set to 5** (Custom Menu C, heart H fps). At that speed the camera waits between photos in a way that pre-capture did not know.
+- **New sign for pre-capture:** two small round arrows at the lower left in place of the yellow text. Green is ready, amber means that a setting does not fit, red that pre-capture stopped itself. The color now changes by itself when you change a setting.
+
+### What was checked
+
+**On one E-M10 Mark II**, with the last test build. It has the same code as this release; the version text is one letter shorter here, which moves some code by four bytes. The release file itself has run only in the emulator so far. The user's answer: "Looks good." Not reported: each step of the test, the red sign in this build, and the viewfinder.
+
+| Checked on the camera, test build before it | Result |
+| --- | --- |
+| The arrows in live view | Shown; since moved to the right, clear of the sign for a Myset |
+| Burst speed 11, 7 and 6 with pre-capture | Works; no difference seen in live view between 11 and 7 |
+
+### Known limits
+
+- Live view is slower while pre-capture keeps photos, because the camera is taking a burst.
+- The limits of v0.5.0 still apply.
+
+`LOOKS.BIN` has not changed.
+
 ## v0.5.0 (2026-12-25)
 
 For the Olympus OM-D E-M10 Mark II with firmware 1.4 only. Setup > Firmware shows `CadOS 0.5.0`. Still experimental: prepare a second card with the original firmware first ([INSTALL.md](INSTALL.md)).

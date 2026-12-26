@@ -187,6 +187,17 @@ const many = (what, from, to) => Array.from({ length: to - from + 1 }, (_, i) =>
 /* n frames of a burst that nobody asked to save: held, and the oldest let go once there are more than six */
 const holding = (n) => Array.from({ length: n }, (_, i) => i < 6 ? ['held'] : ['held', `free ${i - 5}`]).flat();
 
+/* how many points of the sign's colors a screenshot has in the sign's place (134, 383, 24 x 24 of 640 x 480), and the size of the picture */
+const COLORS = { green: [0, 253, 59], amber: [252, 171, 15], red: [255, 0, 85] };
+const colors = (file) => {
+  const r = spawnSync('python3', ['-c', `import sys,json
+from PIL import Image
+m=Image.open(sys.argv[1]).convert("RGB");w,h=m.size;m=m.crop((w*130//720,h*379//480,w*182//720,h*411//480))
+print(json.dumps({k:sum(max(abs(a-b) for a,b in zip(p,c))<24 for p in m.getdata()) for k,c in json.loads(sys.argv[2]).items()}))`, file, JSON.stringify(COLORS)], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr); return JSON.parse(r.stdout);
+};
+const colorIs = (file, want) => { const c = colors(file); for (const k of Object.keys(COLORS)) assert.ok(k === want ? c[k] >= 60 : c[k] < 10, `${path.basename(file)}: ${want}: ${JSON.stringify(c)}`); };
+
 /* The sign. device: tft = monitor, evf = viewfinder, whose picture has more pixels. The emulator runs one camera at a time */
 async function sign(n, device, scale) {
   for (const x of fs.readdirSync(TMP)) if (x.startsWith(`${n}_`)) fs.rmSync(path.join(TMP, x));
@@ -210,7 +221,8 @@ async function sign(n, device, scale) {
     const name = path.basename(on[i]), d = box(off[i], on[i]); seen.push(`${name}: ${d}`);
     assert.equal(box(stock[i], off[i]), null, `${name}: the same as stock while off`);
     if (/_play\.png/.test(name) && !/after/.test(name)) assert.equal(d, null, `${name}: no sign in playback`);
-    else assert.ok(d && d[2] - d[0] <= 192 * scale && d[3] - d[1] <= 28 * scale, `${name}: only the sign differs: ${d}`);
+    else assert.ok(d && d[2] - d[0] <= 24 * scale && d[3] - d[1] <= 24 * scale, `${name}: only the sign differs: ${d}`);
+    if (d && !/off_again/.test(name)) colorIs(on[i], /single/.test(name) ? 'amber' : 'green');
   }
   assert.equal(box(off[stock.length - 1], on.at(-1)), null, 'gone when off again');
   assert.ok(box(on[0], on[1]), 'another sign once silent sequential H is chosen');
@@ -348,6 +360,30 @@ const CASES = {
   },
   sign_monitor: (n) => sign(n, 'tft', 1.1),
   sign_viewfinder: (n) => sign(n, 'evf', 1.7),
+  /* at the lowest speed (H fps 5) the camera waits in HsContTake2 for the next frame, where faster bursts pass HsContTake3 and 4 */
+  async slow(n) {
+    const o = await camera(n); o.on(); o.arm();
+    for (let i = 0; i < 8; i++) { o.frame(); o.state(25); o.do('wait:60'); o.state(WAIT); o.state(29); o.state(TAKE1); o.do('wait:60'); assert.equal(o.label(), 'Pre-capture (On)', `frame ${i + 1}`); }
+    assert.equal(o.state_(ST.held), 6); assert.deepEqual(o.log(), holding(8)); o.full(true); o.do('wait:60'); o.frames(2);
+    assert.deepEqual(o.log(), [...many('save', 3, 8), 'stock 9', 'stock 10']); assert.equal(o.state_(ST.failed, 1), 0); o.close();
+    return 'a burst that waits in HsContTake2 between frames is held and saved like any other';
+  },
+  /* the sign follows the settings by itself, without a button or a new screen */
+  async sign_follows(n) {
+    const o = await camera(n), at = (t) => { o.shot(t); return path.join(TMP, `${n}_${String(o.shots).padStart(2, '0')}_${t}.png`); };
+    o.do('s1', 'wait:500'); colorIs(at('off'), 'none'); o.on(); o.do('wait:300'); colorIs(at('ready'), 'green');
+    for (const [k, bad, good] of [['nr', 1, 0], ['af', 2, 0], ['seq', 0, 1]]) {
+      o.setProp(PROP[k], bad); o.do('wait:400'); colorIs(at(`${k}_not_ready`), 'amber');
+      o.setProp(PROP[k], good); o.do('wait:400'); colorIs(at(`${k}_ready`), 'green');
+    }
+    /* another screen in between */
+    o.do('menu', 'wait:300'); o.setProp(PROP.nr, 1); o.do('wait:2500', 'menu', 'wait:500'); colorIs(at('changed_in_menu'), 'amber'); o.setProp(PROP.nr, 0); o.do('wait:400');
+    /* green while it holds frames, red when it stops itself */
+    o.arm(); o.frames(3); o.do('wait:200'); colorIs(at('holding'), 'green');
+    o.put(WORDS[1][0], WORDS[1][1]); o.do('wait:400'); assert.equal(o.state_(ST.failed, 1), 1); colorIs(at('stopped'), 'red'); assert.match(o.label(), /\(E08\)/);
+    o.close();
+    return 'green, amber and red by itself within 0.4 s, also after a change in the menu; green while frames are held';
+  },
   async menu(n) {
     const o = await open(n); o.do('SET:47=2395', 'menu', 'left', 'down*3', 'right', 'down', 'right', 'right', 'right', 'down'); o.shot('lens_correction');
     o.do('down'); o.shot('pre_capture'); o.do('ok'); o.shot('list'); assert.equal(o.ok('setting:47').setting?.value, FUNC, 'the place after Live Info');

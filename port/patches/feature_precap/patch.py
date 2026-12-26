@@ -25,7 +25,10 @@ STATE_AT = END - 4 - 0x100
 PLAN_AT = sec4_ext.PRECAP_PLAN              # before it, in a cache line of its own; feature_caduceus reads it
 LABEL, HELP = b"Pre-capture ", b"Frames from before the shutter.\0"
 RODATA = 96                                # bytes of constants in precap.gen.s, at most
-PLACE = (84, 82)                           # under the sign of feature_lens_corr; the panel is 640 x 480
+# lower left, above the bottom line; the panel is 640 x 480. The row begins with three signs of the camera: a recalled Myset at
+# x 9..50, AE lock 53..94 and depth of field preview 97..127
+PLACE = (134, 383)
+MESSAGE = (0x60C981B4, 0x609B44D4)         # the panel's message entry and its stock routine; feature_osd owns the word if it is there
 ISO_ITEM, ITEM_LEN, ITEM_ID = 0x60C95AAC, 0x58, 0xF8   # the stock item that ours is a copy of; no stock item has this id
 PANEL = {"panel_create_next": 0x609B4503, "panel_destroy_next": 0x6096C6E7}        # the stock routines
 # table words that the running code replaces, and the stock routines in them
@@ -37,7 +40,7 @@ ROUTINES = {"SEQ_FRAME_DONE": 0x607E1CB0, "SEQ_TAKE_FAIL": 0x607E2083, "SEQ_TAKE
             "CACHE_UNLOCK": 0x600884CC, "MALLOC": 0x600233DF, "FREE": 0x6002341E, "TASK_SLEEP": 0x6006992F,
             "TASK_CREATE": 0x60069CAD, "KEY_INJECT": 0x6017F37B, "SEQ_DISCARD": 0x607EDE90, "SEQ_RECORD": 0x607EACB5,
             "SEQ_PAINT_BLACK": 0x607E4C7C, "REC_PLAN": 0x604F9B9D,
-            "TAKE_FREE": 0x6022E4ED}
+            "TAKE_FREE": 0x6022E4ED, "GUI_POST": 0x60A6DC3B, "STOCK_MESSAGE": MESSAGE[1]}
 
 
 def uncached(at: int) -> int:
@@ -75,7 +78,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         raise RuntimeError("feature_precap: unexpected ISO item")
     struct.pack_into("<HI", item, 2, ITEM_ID, put(struct.pack("<8h", *(*PLACE, sign.W, sign.H) * 2)))
     struct.pack_into("<II", item, 0x38, put(struct.pack("<8H", 0xFFFF, 0, 0, 0, 0, 0, 1147, 0)), put(bytes(4)))
-    syms = {"_precap": STATE_AT, "_precap_plan": uncached(PLAN_AT), "TASK_NAME": name, "ITEM": put(bytes(item)), "SIGN_ITEM": item_at, "SIGN_PANEL": panel_at,
+    syms = {"_precap": STATE_AT, "_precap_plan": uncached(PLAN_AT), "TASK_NAME": name, "ITEM": put(bytes(item)), "SIGN_ITEM": item_at, "SIGN_PANEL": panel_at, "_pc_sign_panel": panel_at,
             "HANDLES": put(struct.pack("<4I", *handles)), "LABEL_STATE": label + len(LABEL), "GUI_APP": 0x615E83BC,
             "WIDGET_CREATE": 0x6095D5F0, "APPEND": 0x6093A4CA, "SET_HANDLE": 0x60971757, **ROUTINES,
             **{n[:-5].upper(): int(str(helpers["symbols"].get(n, hex(stock))), 16) for n, stock in PANEL.items()}}
@@ -89,6 +92,14 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
     blob[code_at - START : code_at - START + len(code)] = code
     blob[-4:] = struct.pack("<I", sec4_ext.SIGN)
     load_edits, load_sites, ext_ranges = sec4_ext.load("feature_precap", helpers)
+    if "feature_osd" not in helpers["selected_modules"]:       # else it passes on what is not its own message
+        slot, stock = MESSAGE[0], struct.pack("<I", MESSAGE[1])
+        if main_dec[slot - base : slot - base + 4] != stock:
+            raise RuntimeError(f"feature_precap: unexpected word at {slot:#x}")
+        load_edits = [*load_edits, {"kind": "0x100", "addr": f"0x{slot:08x}", "expect": stock.hex(), "is_data": True,
+                                    "new": struct.pack("<I", sym["pc_panel_message"]).hex(),
+                                    "why": "Live view information panel: messages go through pc_panel_message"}]
+        load_sites = [*load_sites, (slot, slot + 4)]
     return {
         "name": "feature_precap",
         "edits": [
@@ -100,6 +111,7 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "ext_ranges": ext_ranges,
         "symbols": {"precap_btn": hex(sym["pc_btn"]), "precap_label": hex(label), "precap_help": hex(text_help),
                     "panel_create_next": hex(sym["pc_panel_create"]), "panel_destroy_next": hex(sym["pc_panel_destroy"]),
+                    "panel_message_next": hex(sym["pc_panel_message"]),
                     "precap_state": hex(STATE_AT), "precap_plan": hex(uncached(PLAN_AT)), **{f"precap_{n.lstrip('_')}": hex(v) for n, v in sym.items()
                                                       if n in ("_precap_main", "_seq_frame_done_cb", "_seq_take_fail_cb",
                                                                "_seq_take_end_cb", "_pc_toggle", "_pc_sign")}},

@@ -181,7 +181,7 @@ def stage_to_sd(dist_dir: Path, sd_root: Path, stage_restore: bool, hashes: dict
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Verify and stage Caduceus-EM10II release tree onto SD card.")
-    ap.add_argument("--dist", default="dist/v0.5.0", help="Release directory (default: dist/v0.5.0)")
+    ap.add_argument("--dist", default="dist/v0.5.1", help="Release directory (default: dist/v0.5.1)")
     ap.add_argument("--verify-only", action="store_true", help="Only verify release integrity and exit")
     ap.add_argument("--sd-root", help="Mounted FAT32 SD card mountpoint")
     ap.add_argument("--stage-restore", action="store_true", help="Stage stock v1.4 restore E1209999.BIN instead of patched firmware")

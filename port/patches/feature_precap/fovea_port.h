@@ -39,6 +39,8 @@ typedef _Bool bool;
 #define FW_POOL_PRIM 0xA1C28708u
 #define FW_POOL_THUM 0xA1C2874Cu
 #define FW_POOL_EXIF 0xA1C29020u
+#define FW_GUI_APP 0x615E83BCu
+#define FW_GUI_APP_PANEL 0x19Cu	/* the panel on screen */
 #define FW_DRAM_START 0x60000000u
 #define FW_DRAM_SIZE 0x20000000u
 
@@ -57,6 +59,7 @@ extern void fw_seq_discard_frame(void *seq, uint32_t dec, uint32_t keep);
 extern uint32_t fw_seq_record_frame(void *seq);
 extern void fw_seq_end_paint_black(void *seq);
 extern void fw_rec_plan(void);
+extern uint32_t fw_post(uint32_t event);	/* sends an event to the screen on show; 0: it could not */
 extern uint32_t fw_take_free(void);	/* how many more frames the camera would ask for: its own check before each request */
 /* the stock routines of the three replaced table words, and the entries that go into the words */
 extern uint32_t fw_orig_seq_frame_done(void *seq);

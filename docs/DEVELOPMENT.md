@@ -30,13 +30,13 @@ python3 port/scripts/fw.py space
 python3 port/scripts/build_em10ii.py --module precap_osd --emit-edits
 
 # Rebuild a release from its recipe, without the toolchain
-python3 port/scripts/build_em10ii.py --from-edits port/releases/v0.5.0/edits.json --dist dist/v0.5.0
+python3 port/scripts/build_em10ii.py --from-edits port/releases/v0.5.1/edits.json --dist dist/v0.5.1
 
 # Build and audit all targets, and write port/docs/test_logs/binary_audit.md
 python3 port/scripts/build_em10ii.py --package-all
 
 # Check a release folder
-python3 port/scripts/stage_sdcard.py --dist dist/v0.5.0 --verify-only
+python3 port/scripts/stage_sdcard.py --dist dist/v0.5.1 --verify-only
 
 # Emulator tests
 node port/scripts/test_em10ii_emu.mjs

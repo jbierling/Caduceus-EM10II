@@ -1,4 +1,4 @@
-# User guide (v0.5.0)
+# User guide (v0.5.1)
 
 Which parts have been checked on a real camera is listed in [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
@@ -94,18 +94,20 @@ Since 0.5.0. Saves up to six photos from just before you press the shutter butto
 
 1. Custom Menu B > Button Function: set a button to **Pre-capture**.
 2. Choose the drive mode sequential H Silent (heart), and S-AF or MF. Noise Reduct. must be Off, and the flash off.
-3. Press the button. Live view shows a sign:
+3. Press the button. Live view shows two small round arrows at the lower left. Their color changes by itself when you change a setting:
 
-| Sign | Meaning |
+| Arrows | Meaning |
 | --- | --- |
-| PRE-CAPTURE | Ready |
-| PRE: NOT READY | A setting does not fit |
-| PRE: ERROR | It stopped itself. Press the button twice, off and on |
+| Green | Ready |
+| Amber | A setting does not fit |
+| Red | It stopped itself. The menu text next to Pre-capture shows a number, for example (E06). Press the button twice, off and on |
 
 4. Hold the shutter button halfway. From 0.3 seconds after focusing, the camera keeps the last six photos in memory.
 5. Press fully: those are saved, and the burst goes on until you let go. Let go without a full press: nothing is saved.
 
 - It is off again at every start.
+- The six photos cover about half a second at 11 photos per second, and more than a second at 5 (Custom Menu C, heart H fps).
+- Live view is slower while the camera keeps photos, because it is taking a burst.
 - A full press right away gives the camera's own burst.
 - It does nothing with C-AF, bracketing, interval shooting, Live Bulb, Live Composite, multiple exposure or in movie mode. After one of these, take one normal photo to make it ready again.
 - The photos have the look's colors, but no glow, grain, halation or border.
