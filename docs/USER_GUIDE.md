@@ -127,7 +127,6 @@ Custom Menu B > Button Function: choose Fn1, Fn2, Fn3, the movie button, Delete 
 Press the button. **SAVING** shows, normally in the top right corner, until the file is on the card; it is not in the picture. There is no sound. The pictures are `SHOT0000.PNG`, `SHOT0001.PNG` and so on in the top folder of the card.
 
 - Use a **card reader**. After a USB cable was connected, screenshots stay off until the camera was switched off and on.
-- In playback without the information page, a screenshot of a 4:3 photo is not saved (found in the emulator). Press INFO first.
 - Delete takes screenshots in live view only; in playback it still deletes.
 - The movie button does not start movies while it is set to Screenshot.
 - No screenshots in movie mode, with HDMI, or without a card.

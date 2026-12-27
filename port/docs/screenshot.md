@@ -12,7 +12,7 @@ Saves what the camera's screen shows as a PNG file on the card. Status: in the v
 The files are in the top folder of the card: `SHOT0000.PNG`, `SHOT0001.PNG` and so on. A number that is already there is never overwritten. The size is 720 x 480 from the rear screen and 1024 x 768 from the viewfinder.
 
 - It works in live view, in the menus and in playback. While a button is set to Screenshot it does nothing else, on any screen.
-- **Known fault (emulator-only, 2026-12-27):** in playback without information the window of a 4:3 photo is 640 of 720 wide (`0x9c0000a4` = `0x00460280`), and `layers()` takes that for another display: result 12, no file. The information page has the full window.
+- **Only in the emulator (2026-12-27):** in playback without information, a 4:3 photo on the monitor has a window of 640 of 720 (`0x9c0000a4` = `0x00460280`); `layers()` takes that for another display: result 12, no file. On the camera the same screenshot is saved (user, 2026-12-27), so the window must be another one there.
 - **Delete** takes screenshots in live view only. In playback it still deletes, and in the menus it keeps its normal job.
 - The movie button no longer starts a movie while it is set to Screenshot. In movie mode the button keeps its normal job, and there are no screenshots.
 - The arrow buttons cannot be chosen: the menus need them.

@@ -505,7 +505,7 @@ print(json.dumps([[l['name'],l.get('split')] for l in s.STARTER_LOOKS]))`]).stdo
     o.do('rec', 'wait:3000'); same('button_menu', 1);
     o.do('menu', 'wait:200', 'menu', 'wait:200', 'menu', 'wait:200', 's1', 'wait:9000'); const gui = o.ok('wait:10').gui; o.do('rec', 'wait:3000'); same('live_view', 1); assert.equal(o.ok('wait:10').gui, gui, 'the button does nothing else');
     o.do('s1', 's2', 'wait:1500', 'play', 'wait:1500', 'rec', 'wait:3000');
-    /* known fault: a 4:3 photo's window is 640 of 720 wide in playback, and our code takes that for another display (12) */
+    /* only in the emulator: a 4:3 photo's window is 640 of 720 wide, which our code takes for another display (12). On the camera it is saved (user, 2026-12-27) */
     { const q = shotState(o); assert.deepEqual([q.busy, q.written, q.result, files().length], [0, seq, 12, seq], 'playback: nothing is saved'); }
     o.do('info', 'wait:800', 'rec', 'wait:3000'); same('information', 0);
     /* every other button that can be chosen takes the event out as well; the arrow buttons cannot be chosen */
@@ -514,7 +514,7 @@ print(json.dumps([[l['name'],l.get('split')] for l in s.STARTER_LOOKS]))`]).stdo
     const choices = (rec) => { const at = 0x6038ff24 + 20 * rec, b = o.read(o.u32(at + 4), o.u32(at + 12) & 0xffff); return Array.from({ length: b.length / 2 }, (_, k) => b.readUInt16LE(2 * k)); };
     assert.ok(choices(158).includes(0x3bf)); for (const rec of [161, 162]) assert.ok(!choices(rec).includes(0x3bf), 'arrow buttons');
     assert.equal(files().length, 3); o.do('SET:572=959', 'wait:9000', 'delete', 'wait:3000'); same('delete', 1); o.close();
-    return 'chosen in the menu for the movie button; live view, menu and the information screen of playback are saved as shown, playback without information is not (known fault); Fn1-3, Delete and L-Fn too, not the arrow buttons';
+    return 'chosen in the menu for the movie button; live view, menu and the information screen of playback are saved as shown, playback without information is not (only in the emulator); Fn1-3, Delete and L-Fn too, not the arrow buttons';
   },
   shot_rules: async (n) => {                                // a live picture, the viewfinder, and when nothing may be written
     const o = await open(n, { files: [0, 1, 2, 3, 4, 5, 6].map((i) => `SHOT000${i}.PNG`) }), F0 = { frame: [0, 0] }, st = () => shotState(o), REG = 0x60dc0000, IMG = 0xbe47d3c0, LINE = 3840, put = (a, v, size = 4) => { const b = Buffer.alloc(size); b.writeUIntLE(v >>> 0, 0, size); o.write(a, b); };
@@ -545,7 +545,7 @@ print(json.dumps([[l['name'],l.get('split')] for l in s.STARTER_LOOKS]))`]).stdo
   shot_sign: async (n) => {
     const { o, take, same, clean } = await signStudio(n);
     o.do('SET:48=959', 's1', 'wait:9000');
-    for (const [why, lent, keys] of [['live', 1, []], ['info', 1, ['info']], ['info2', 1, ['info']], ['info3', 1, ['info']], ['info4', 1, ['info']], ['panel', 1, ['s1', 'ok']], ['menu', 1, ['ok', 'menu']], ['list', 1, ['right', 'down', 'right']], /* playback without information: nothing is saved there, see screenshot */ ['play_info', 0, ['menu', 'menu', 'menu', 's1', 's2', 'wait:1500', 'play', 'wait:800', 'info']]]) {
+    for (const [why, lent, keys] of [['live', 1, []], ['info', 1, ['info']], ['info2', 1, ['info']], ['info3', 1, ['info']], ['info4', 1, ['info']], ['panel', 1, ['s1', 'ok']], ['menu', 1, ['ok', 'menu']], ['list', 1, ['right', 'down', 'right']], /* playback without information: nothing is saved there in the emulator, see screenshot */ ['play_info', 0, ['menu', 'menu', 'menu', 's1', 's2', 'wait:1500', 'play', 'wait:800', 'info']]]) {
       o.do(...keys, 'wait:800'); const r = take(why, lent); same(r, why); clean(r, why); assert.equal(r.gaps, 0, `${why}: missing in between`); assert.ok(r.blank <= 14, `${why}: gone ${r.blank * 5} ms too early`);
     }
     o.close(); return 'shows in live view, control panel, menus and playback, is not in the files, and leaves the screen as it was';

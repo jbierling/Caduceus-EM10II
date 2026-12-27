@@ -15,7 +15,6 @@ For the Olympus OM-D E-M10 Mark II with firmware 1.4 only. Setup > Firmware show
 
 ### Known limits
 
-- In playback without the information page, a screenshot of a 4:3 photo is not saved (found in the emulator). Press INFO first. The function has not changed since it was made.
 - The limits of v0.5.1 and v0.5.0 still apply.
 
 `LOOKS.BIN` has not changed.
