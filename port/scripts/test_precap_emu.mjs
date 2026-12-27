@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * test_precap_emu.mjs - checks for the button function "Pre-capture" (feature_precap, port/docs/precap.md).
+ * test_precap_emu.mjs - checks for the drive mode "Pro Cap" (feature_precap, port/docs/precap.md).
  *   node port/scripts/test_precap_emu.mjs [case ...]
  * Emulator-only. Without arguments it builds the test target once and runs every case in its own process. Screenshots: tmp/precap/.
  * The emulator never runs the camera's own half, so no burst can be taken there. In the cases with bursts the real task, wrappers
@@ -18,9 +18,9 @@ import { fileURLToPath } from 'node:url';
 const ME = fileURLToPath(import.meta.url), ROOT = path.resolve(path.dirname(ME), '../..');
 const TMP = path.join(ROOT, 'tmp/precap'), EDITS = path.join(ROOT, 'build/precap/edits.json'), SYMS = path.join(TMP, 'symbols.json');
 const CARD = path.join(TMP, 'blank.card'), LOOKS = path.join(TMP, 'LOOKS.BIN');
-const FUNC = 2397, SIDS = [47, 48, 49, 571, 56, 51, 53, 572];
+const OLD_FUNC = 2397;                                  // the button function that chose it until 0.5.3
 const WORDS = [[0x60b4a720, 0x607e1cb0], [0x60b4a74c, 0x607e2083], [0x60b4aa90, 0x607e646c]];   // frame done, take fail, take end
-const PROP = { seq: 0x8391, h: 0x85b1, silent: 0xf101, flash: 0x83a1, nr: 0xf121, af: 0xc021, aeb: 0x85f1, flashBkt: 0x96c1, focusBkt: 0x96e2, interval: 0xde11, pool: 0xe951, tv: 0xa02a };
+const PROP = { seq: 0x8391, h: 0x85b1, silent: 0xf101, procap: 0x8da1, flash: 0x83a1, nr: 0xf121, af: 0xc021, aeb: 0x85f1, flashBkt: 0x96c1, focusBkt: 0x96e2, interval: 0xde11, pool: 0xe951, tv: 0xa02a };
 const KEY1 = 0xa1c1802c, KEY0 = 0xa1c18030, SHADOW = 0x6182fa44, FULL = 1, HALF = 2;            // a key's bit is 0 while pressed
 const TAKE = 0x6184409c, HIST = 0x618442b6, HIST_WR = 0x618442b2, HANDLES = 0x618471a8, INFLIGHT = 0x615e4530, FLAGS = 0x615e451c, SHOOTING = 0x615e07a4;
 const POOLS = [0xa1c28708, 0xa1c2874c, 0xa1c29020], SEQ_BASE = 0x615e4910, FOCUS = 0xa1c1c3ec;
@@ -28,7 +28,7 @@ const POOLS = [0xa1c28708, 0xa1c2874c, 0xa1c29020], SEQ_BASE = 0x615e4910, FOCUS
 const LOG = 0x60e01000, CODE = 0x60e01800, SEQ = 0x60e02000, MGR = 0x60e02400, BUF = 0x60e02800, BUFS = 20;
 const TAKE1 = 24, WAIT = 28, READY = 5;
 /* places in struct precap_state (precap.c) */
-const ST = { held: 12, task: 52, failed: 57, lastFail: 160 };
+const ST = { held: 12, task: 48, failed: 53, lastFail: 152 };
 const h = (x) => '0x' + (x >>> 0).toString(16);
 
 /* Stand-ins. Each writes (what << 8 | frame) to the log; the ones that take a frame move the head of the list of finished frames on */
@@ -135,7 +135,12 @@ async function open(name, patch = [EDITS], opts = {}) {
   o.prop = (id) => { const e = 8 * (id >> 4) + 4; return (o.get(0xa1be81f0, 2) && o.get(0xa1bf01f4 + e)) || o.get(0xa1be81f4 + e); };
   o.setProp = (id, v) => { const n = id & 7; o.put(o.prop(id), v & 2 ** (8 * n) - 1, n); };
   o.state_ = (at, n = 4) => o.get(parseInt(o.sym.precap_state) + at, n);
-  o.label = () => o.read(parseInt(o.sym.precap_label), 20).toString('latin1').replace(/\0.*$/, '');
+  /* the drive mode without the menus. The task starts with the next message of the live view panel */
+  o.drive = (procap, silent = 1) => { o.setProp(PROP.seq, 1); o.setProp(PROP.h, 2); o.setProp(PROP.silent, silent); o.setProp(PROP.procap, procap); };
+  o.screen = () => o.do('menu', 'wait:300', 'menu', 'wait:500');
+  /* as a user does, from the control panel: n places right of Single; H Silent is 4, Pro Cap 5 */
+  o.pick = (n) => { o.do('ok', 'wait:500', 'down*3', 'right', 'up', 'wait:300', 'ok', 'wait:500'); for (let i = 0; i < n; i++) o.do('right', 'wait:200'); };
+  o.now = () => [PROP.seq, PROP.h, PROP.silent, PROP.procap].map((p) => o.get(o.prop(p), 1));
   o.words = () => WORDS.map(([a]) => o.get(a));
   o.stock = (why) => assert.deepEqual(o.words(), WORDS.map((w) => w[1]), `${why}: the camera's own table words`);
   o.ours = (why) => assert.deepEqual(o.words(), ['_seq_frame_done_cb', '_seq_take_fail_cb', '_seq_take_end_cb'].map((n) => parseInt(o.sym[`precap_${n.slice(1)}`])), `${why}: the module's table words`);
@@ -151,9 +156,8 @@ async function camera(name) {
   o.put(LOG, 0); for (let i = 0; i < 0x300; i += 64) o.ok(`write:${h(SEQ + i)}=${'00'.repeat(64)}`);
   o.put(SEQ, 0x60b49990); o.put(SEQ + 0x208, MGR); o.put(SEQ + 0x260, 1); o.put(MGR + 0x118, 0); o.put(SEQ_BASE, SEQ);
   o.put(LOG + 0x508, 0, 1); o.put(FOCUS, LOG + 0x500);                                   // not Video mode
-  o.put(0x61847904, 3, 1); o.put(0x61847a82, 2, 1); o.put(SHADOW, 0x1ff, 2);
+  o.put(0x61847904, 3, 1); o.put(0x61847a82, 2, 1); o.put(SHADOW, 0x1ff, 2); o.put(KEY1, 0x1ff, 2);
   for (const p of POOLS) { o.put(p + 0x14, 12, 2); o.put(p + 0x18, 12, 2); }
-  o.silentH = () => { o.setProp(PROP.seq, 1); o.setProp(PROP.h, 2); o.setProp(PROP.silent, 1); };
   o.state = (s) => { const w = o.get(HIST_WR, 2) & 0xff; o.ok(`write:${h(HIST + 2 * w)}=40${Buffer.from([s]).toString('hex')}`); o.put(HIST_WR, w + 1 & 0xff, 2); o.put(TAKE, s, 2); };
   o.ourPress = () => !(o.get(KEY1, 2) & FULL);
   o.full = (down) => o.put(SHADOW, down ? 0x1fe : 0x1ff, 2);
@@ -178,7 +182,7 @@ async function camera(name) {
   /* the camera has developed and written everything */
   o.done = () => { for (let i = 0; i <= BUFS; i++) o.put(HANDLES + 20 * i, 0, 2); o.put(SHOOTING, 0); o.put(SEQ + 0x190, 0, 2); };
   o.idle = () => { o.put(INFLIGHT, 0, 2); o.state(0); o.do('wait:60'); };
-  o.on = () => { o.do(`SET:48=${FUNC}`); o.silentH(); o.do('rec', 'wait:200'); assert.equal(o.label(), 'Pre-capture (On)'); o.ours('on, silent sequential H'); };
+  o.on = () => { o.do('s1', 'wait:300'); o.drive(1); o.screen(); o.ours('Pro Cap'); assert.equal(o.state_(ST.failed, 1), 0); };
   /* half-press until the module's own full press */
   o.arm = () => { o.half(); o.do('wait:200'); assert.ok(!o.ourPress(), 'not before 0.3 s'); o.do('wait:200'); assert.ok(o.ourPress(), 'full press after 0.3 s'); o.start(); };
   return o;
@@ -187,75 +191,68 @@ const many = (what, from, to) => Array.from({ length: to - from + 1 }, (_, i) =>
 /* n frames of a burst that nobody asked to save: held, and the oldest let go once there are more than six */
 const holding = (n) => Array.from({ length: n }, (_, i) => i < 6 ? ['held'] : ['held', `free ${i - 5}`]).flat();
 
-/* how many points of the sign's colors a screenshot has in the sign's place (134, 383, 24 x 24 of 640 x 480), and the size of the picture */
-const COLORS = { green: [0, 253, 59], amber: [252, 171, 15], red: [255, 0, 85] };
-const colors = (file) => {
-  const r = spawnSync('python3', ['-c', `import sys,json
+/* how many green points a screenshot has around the focus sign: 689, 25 of 720 x 480 on the monitor (user's photo, 2026-12-27), 609, 25 of 640 x 480 in the viewfinder, whose picture is darker */
+const green = (file) => {
+  const r = spawnSync('python3', ['-c', `import sys
 from PIL import Image
-m=Image.open(sys.argv[1]).convert("RGB");w,h=m.size;m=m.crop((w*130//720,h*379//480,w*182//720,h*411//480))
-print(json.dumps({k:sum(max(abs(a-b) for a,b in zip(p,c))<24 for p in m.getdata()) for k,c in json.loads(sys.argv[2]).items()}))`, file, JSON.stringify(COLORS)], { encoding: 'utf8' });
-  assert.equal(r.status, 0, r.stderr); return JSON.parse(r.stdout);
+m=Image.open(sys.argv[1]).convert("RGB");w,h=m.size;W,X=(720,666) if w==720 else (640,586);m=m.crop((w*X//W,h*2//480,w*(X+46)//W,h*48//480))
+print(sum(p[1]>150 and p[0]<60 and p[2]<90 for p in m.getdata()))`, file], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr); return +r.stdout;
 };
-const colorIs = (file, want) => { const c = colors(file); for (const k of Object.keys(COLORS)) assert.ok(k === want ? c[k] >= 60 : c[k] < 10, `${path.basename(file)}: ${want}: ${JSON.stringify(c)}`); };
+const arrows = (file, want) => { const n = green(file); assert.ok(want ? n >= 60 : n === 0, `${path.basename(file)}: ${want ? 'arrows' : 'no arrows'}: ${n}`); };
 
 /* The sign. device: tft = monitor, evf = viewfinder, whose picture has more pixels. The emulator runs one camera at a time */
 async function sign(n, device, scale) {
   for (const x of fs.readdirSync(TMP)) if (x.startsWith(`${n}_`)) fs.rmSync(path.join(TMP, x));
-  /* the same steps with the stock firmware and with the build, switched off and on; the drive is chosen as a user does */
-  const run = async (tag, patch, on) => {
-    const o = await open(`${n}_${tag}`, patch, { device }), f = [], shot = (t) => { f.push(path.join(TMP, `${n}_${tag}_${String(o.shots + 1).padStart(2, '0')}_${t}.png`)); o.shot(t); };
-    o.put(LOG + 0x508, 0, 1); o.put(FOCUS, LOG + 0x500); o.do('SET:47=568'); if (patch.length) o.do(`SET:48=${FUNC}`);
-    o.do('s1', 'wait:500'); if (on) o.do('rec', 'wait:300');
-    shot('single');
-    o.do('ok', 'wait:500', 'down*3', 'right', 'up', 'wait:300', 'ok', 'wait:500'); for (let i = 0; i < 4; i++) o.do('right', 'wait:200');
-    assert.deepEqual([PROP.seq, PROP.h, PROP.silent].map((p) => o.get(o.prop(p), 1)), [1, 2, 1], 'silent sequential H'); o.do('ok', 'wait:500');
-    for (let i = 0; i < 4; i++) { shot(`silent_h_info${i}`); o.do('info', 'wait:300'); }
+  const run = async (tag, patch, n5) => {
+    const o = await open(`${n}_${tag}`, patch, { device }), f = {}, shot = (t) => { f[t] = path.join(TMP, `${n}_${tag}_${String(o.shots + 1).padStart(2, '0')}_${t}.png`); o.shot(t); };
+    o.put(LOG + 0x508, 0, 1); o.put(FOCUS, LOG + 0x500); o.put(SHADOW, 0x1ff, 2); o.put(SEQ, 0x60b49990); o.put(SEQ_BASE, SEQ); o.do('SET:47=568'); o.do('s1', 'wait:500'); shot('single');
+    o.pick(n5); assert.deepEqual(o.now(), [1, 2, 1, n5 - 4]); o.do('ok', 'wait:500');
+    for (let i = 0; i < 4; i++) { shot(`info${i}`); o.do('info', 'wait:300'); }
+    o.do('s1:down', 'wait:200'); shot('half'); o.do('s1:up', 'wait:300'); shot('released');
     o.do('menu', 'wait:300', 'menu', 'wait:500'); shot('after_menu'); o.do('play', 'wait:500'); shot('play'); o.do('play', 'wait:500'); shot('after_play');
-    if (on) { o.do('rec', 'wait:300'); shot('off_again'); }
     o.close(); return f;
   };
-  const stock = await run('stock', [], 0), off = await run('off', [EDITS], 0), on = await run('on', [EDITS], 1), seen = [];
+  const stock = await run('stock', [], 4), off = await run('off', [EDITS], 4), on = await run('on', [EDITS], 5), seen = [];
   /* without the ISO value, which blinks in the stock firmware too */
   const box = (a, b) => JSON.parse(spawnSync('python3', ['-c', 'import sys,json;from PIL import Image,ImageChops as C;d=C.difference(*[Image.open(p).convert("RGB") for p in sys.argv[1:]]);w,h=d.size;d.paste(0,(w//100,h*42//100,w*13//100,h*53//100));print(json.dumps(d.getbbox()))', a, b], { encoding: 'utf8' }).stdout);
-  for (let i = 0; i < stock.length; i++) {
-    const name = path.basename(on[i]), d = box(off[i], on[i]); seen.push(`${name}: ${d}`);
-    assert.equal(box(stock[i], off[i]), null, `${name}: the same as stock while off`);
-    if (/_play\.png/.test(name) && !/after/.test(name)) assert.equal(d, null, `${name}: no sign in playback`);
-    else assert.ok(d && d[2] - d[0] <= 24 * scale && d[3] - d[1] <= 24 * scale, `${name}: only the sign differs: ${d}`);
-    if (d && !/off_again/.test(name)) colorIs(on[i], /single/.test(name) ? 'amber' : 'green');
+  for (const t of Object.keys(stock)) {
+    assert.equal(box(stock[t], off[t]), null, `${t}: the same as stock in H Silent`);
+    const d = box(off[t], on[t]); seen.push(`${t}: ${d}`);
+    if (t === 'play' || t === 'single') assert.equal(d, null, `${t}: the same as stock`);
+    else if (t !== 'half') assert.ok(!d || d[2] - d[0] <= 52 * scale && d[3] - d[1] <= 40 * scale, `${t}: only the picture of the drive mode differs: ${d}`);
+    arrows(on[t], t === 'half');
   }
-  assert.equal(box(off[stock.length - 1], on.at(-1)), null, 'gone when off again');
-  assert.ok(box(on[0], on[1]), 'another sign once silent sequential H is chosen');
+  assert.ok(box(off.info0, on.info0), 'its own picture');
   fs.writeFileSync(path.join(TMP, `${n}.txt`), seen.join('\n'));
-  return 'while on the sign is on every information screen, also after menu and playback, and follows the drive; nothing else differs; off = stock screens';
+  return 'the arrows are there only during the half-press; else only the picture of the drive mode differs from H Silent; H Silent = stock screens';
 }
 
 const CASES = {
-  async buttons(n) {
-    const o = await open(n); o.do('SET:158=2');                 // arrow buttons: direct functions
-    assert.equal(o.label(), 'Pre-capture (Off)', 'off at the start');
-    for (const sid of SIDS) {
-      assert.equal(parseInt(o.call(0x6029e799, { d0: sid, d1: 0, a0: FUNC }).regs.d0, 16), 0, `setting ${sid} offers it`);
-      o.do(`SET:${sid}=${FUNC}`); assert.equal(o.ok(`setting:${sid}`).setting?.value, FUNC);
-    }
-    let on = false;
-    for (const key of ['rec', 'right', 'down', 'delete', 'rec']) {
-      const q = (o.ok(key), o.ok('wait:200')); on = !on;
-      assert.equal(q.gui, 'SS_COMMON/ID_ST_CA_REQ_DISP', `${key}: stays in live view`);
-      assert.equal(o.label(), `Pre-capture (${on ? 'On' : 'Off'})`, `${key} flips it`);
-      o.stock(`${key}, single drive`);
-    }
-    o.do('SET:48=2395', 'rec', 'wait:200'); assert.equal(o.label(), 'Pre-capture (On)'); assert.equal(o.get(0xa01c8f40, 1), 1, 'Lens Correction still works');
-    o.do('SET:48=2357', 'rec', 'wait:200'); assert.equal(o.get(0x6005ffb1, 1), 1, 'IR Swap still works'); o.close();
-    return 'accepted by all 8 buttons; movie, right, down and Delete flip it; Lens Correction and IR Swap still work';
+  /* chosen as a user does; the places around it; the names and pictures are for the eye */
+  async drive(n) {
+    const o = await open(n), at = []; o.do('SET:47=568', 's1', 'wait:500'); assert.equal(o.state_(ST.task), 0, 'no task yet');
+    o.pick(3); for (let i = 3; i < 7; i++) { at.push(o.now().join()); if (i === 5) o.shot('picker'); o.do('right', 'wait:200'); }
+    assert.equal(at[1], '1,2,1,0', 'H Silent'); assert.equal(at[2], '1,2,1,1', 'Pro Cap right of it'); assert.ok(at[3].endsWith(',0') && at[3] !== at[1], `the next is another mode: ${at}`);
+    o.do('left', 'wait:200', 'left', 'wait:200'); assert.deepEqual(o.now(), [1, 2, 1, 1]); o.do('ok', 'wait:500'); assert.deepEqual(o.now(), [1, 2, 1, 1]);
+    assert.ok(o.state_(ST.task) > 0, 'the task runs'); o.shot('live_view'); o.do('ok', 'wait:500'); o.shot('panel'); o.do('ok', 'wait:500', 'left', 'wait:200', 'ok', 'wait:500'); assert.deepEqual(o.now(), [1, 2, 1, 0], 'back to H Silent'); o.close();
+    return `right of H Silent, chosen and left with the picker; places 3 to 6: ${at.join(' / ')}`;
+  },
+  /* the button function of 0.5.x is gone: a button that still has it does nothing, in the menu too */
+  async old_button(n) {
+    const o = await open(n); o.do('SET:48=2357'); const place = o.ok('setting:48').setting; o.put(o.prop(0xecc2) + 2, OLD_FUNC, 2); assert.equal(o.ok('setting:48').setting?.value, OLD_FUNC, JSON.stringify(place)); o.do('s1', 'wait:300'); const was = o.now();
+    const q = (o.ok('rec'), o.ok('wait:300')); assert.equal(q.gui, 'SS_COMMON/ID_ST_CA_REQ_DISP', 'stays in live view'); assert.deepEqual(o.now(), was); assert.equal(o.state_(ST.task), 0); o.stock('after the press');
+    o.do('menu', 'left', 'down*3', 'right', 'down', 'right'); o.shot('button_menu'); o.do('right', 'wait:300'); o.shot('movie_button');
+    o.do('SET:48=2395', 'menu', 'wait:300', 'menu', 'wait:300', 's1', 'wait:300', 'rec', 'wait:200'); assert.equal(o.get(0xa01c8f40, 1), 1, 'Lens Correction still works'); o.do('SET:48=2357', 'rec', 'wait:200'); assert.equal(o.get(0x6005ffb1, 1), 1, 'IR Swap still works'); o.close();
+    return 'a button that still has the old function does nothing; Lens Correction and IR Swap still work';
   },
   async words(n) {
-    const o = await open(n); o.do(`SET:48=${FUNC}`); const on = () => { o.setProp(PROP.seq, 1); o.setProp(PROP.h, 2); o.setProp(PROP.silent, 1); };
-    o.put(SEQ, 0x60b49990); o.put(SEQ_BASE, SEQ); on(); o.do('wait:500', 's1', 'wait:300'); o.stock('before the first press'); assert.equal(o.state_(ST.task), 0, 'no task yet');
-    o.do('rec', 'wait:200'); o.ours('on');
-    for (const p of ['seq', 'h', 'silent']) { o.setProp(PROP[p], 0); o.do('wait:200'); o.stock(`${p} changed`); on(); o.do('wait:200'); o.ours(`${p} back`); }
-    o.put(SHOOTING, 1); o.do('rec', 'wait:200'); o.ours('switched off during a burst'); o.put(SHOOTING, 0); o.do('wait:200'); o.stock('after it'); o.close();
-    return 'the camera\'s own routines stay in place until the first press, in every other drive mode and after switching off';
+    const o = await open(n); o.put(SHADOW, 0x1ff, 2);
+    o.put(SEQ, 0x60b49990); o.put(SEQ_BASE, SEQ); o.drive(0); o.do('wait:500', 's1', 'wait:300'); o.screen(); o.stock('H Silent'); assert.equal(o.state_(ST.task), 0, 'no task yet');
+    o.drive(1); o.screen(); o.ours('Pro Cap');
+    for (const p of ['seq', 'h', 'silent', 'procap']) { o.setProp(PROP[p], 0); o.do('wait:200'); o.stock(`${p} changed`); o.drive(1); o.do('wait:200'); o.ours(`${p} back`); }
+    o.put(SHOOTING, 1); o.drive(0); o.do('wait:200'); o.ours('another mode during a burst'); o.put(SHOOTING, 0); o.do('wait:200'); o.stock('after it'); o.close();
+    return 'the camera\'s own routines stay in place until Pro Cap is chosen, and come back in every other drive mode';
   },
   async save(n) {
     const o = await camera(n); o.on(); o.arm();
@@ -263,11 +260,11 @@ const CASES = {
     o.full(true); o.do('wait:40'); o.frames(3); assert.deepEqual(o.log(), [...many('save', 5, 10), ...many('stock', 11, 13)], 'six earlier frames, oldest first, then the burst');
     o.full(false); o.do('s1:up', 'wait:100'); assert.ok(!o.ourPress(), 'full press let go');
     o.put(SEQ + 0x194, 0x8000); o.state(30); o.frame({ last: true }); o.end(); assert.deepEqual(o.log(), ['stock 14', 'end']);
-    o.idle(); o.do('wait:2000'); assert.equal(o.label(), 'Pre-capture (On)'); o.done(); o.do('wait:35000'); o.ours('ready again');
+    o.idle(); o.do('wait:2000'); assert.equal(o.state_(ST.failed, 1), 0); o.done(); o.do('wait:35000'); o.ours('ready again');
     /* a second one, saved before six frames are there */
     o.state(0); o.arm(); o.frames(2); o.log(); o.full(true); o.do('wait:40'); const last = o.frame(); assert.deepEqual(o.log(), [...many('save', last - 2, last - 1), `stock ${last}`]);
     o.full(false); o.do('s1:up', 'wait:100'); o.put(SEQ + 0x194, 0x8000); o.state(30); o.end(); o.idle(); o.done(); o.do('wait:35000');
-    o.do('rec', 'wait:300'); assert.equal(o.label(), 'Pre-capture (Off)'); o.stock('off'); o.close();
+    o.drive(0); o.do('wait:300'); o.stock('H Silent'); o.close();
     return 'ten frames held as six, a full press saves those six oldest first and then the burst; also a second time with two';
   },
   /* the camera has no memory for one more frame: with its last request out the oldest frame makes room, so that the burst goes on */
@@ -292,7 +289,7 @@ const CASES = {
     assert.deepEqual(o.listed(), []); o.idle(); o.do('wait:6000'); assert.equal(o.state_(ST.failed, 1), 0, 'no failure'); o.ours('ready again');
     /* a frame the camera still works on is let go later */
     o.arm(); o.frames(6); o.frame({ busy: 0 }); o.log(); o.do('s1:up', 'wait:100'); o.put(SEQ + 0x194, 0x8000); o.state(30); o.frame({ last: true }); o.end(); o.idle(); o.do('wait:6000');
-    assert.equal(o.label(), 'Pre-capture (On)'); assert.deepEqual(o.listed(), []); o.close();
+    assert.equal(o.state_(ST.failed, 1), 0); assert.deepEqual(o.listed(), []); o.close();
     return 'letting the half-press go saves nothing, frees every frame and unblocks the screen; twice in a row';
   },
   async direct(n) {
@@ -316,8 +313,8 @@ const CASES = {
   async failures(n) {
     const o = await camera(n); o.on();
     const failed = (e) => { assert.equal(o.state_(ST.failed, 1), 1, `failure ${e}`); assert.equal(o.state_(ST.lastFail), e); };
-    const again = () => { o.do('rec', 'wait:200', 'rec', 'wait:300'); assert.equal(o.label(), 'Pre-capture (On)'); assert.equal(o.state_(ST.failed, 1), 0); o.ours('off and on again'); };
-    /* the burst does not start: our press is let go, the table words go back, and off and on again clears it */
+    const again = () => { o.drive(0); o.do('wait:200'); assert.equal(o.state_(ST.failed, 1), 0); o.drive(1); o.do('wait:300'); o.ours('chosen again'); };
+    /* the burst does not start: our press is let go, the table words go back, and choosing another mode clears it */
     o.half(); o.do('wait:400'); assert.ok(o.ourPress()); o.do('wait:1300'); assert.ok(!o.ourPress(), 'let go'); failed(22); o.do('s1:up', 'wait:200'); o.state(0); o.do('wait:3000'); o.stock('after a failure');
     again();
     /* a frame request fails while frames are held */
@@ -338,57 +335,49 @@ const CASES = {
       const hits = [], o = await open(`${n}_${tag}`, [EDITS], { card: img, cardPut: looks ? [`EM10MOD/LOOKS.BIN=${LOOKS}`] : [], onRecord: (r) => hits.push(...r.hits ?? []) });
       const plan = () => [o.get(0xa1c2b048, 2), o.get(0xa1c28748)], ART = [1, 0xff0], PM = 0x9481;
       const camera = () => o.call(0x604f9b9d, {}, { frame: [0, 4] });                      // what the camera does after a change of a setting
-      const is = (want, why) => assert.deepEqual(plan(), want, `${tag}: ${why}`), silentH = () => { o.setProp(PROP.seq, 1); o.setProp(PROP.h, 2); o.setProp(PROP.silent, 1); };
-      o.put(SEQ, 0x60b49990); o.put(SEQ_BASE, SEQ); o.do(`SET:48=${FUNC}`, 's1', 'wait:300');
-      silentH(); o.setProp(PM, 2); camera(); const NATURAL = plan(); assert.ok(NATURAL[0] !== 1); o.setProp(PM, 0x6b); camera(); is(ART, 'an ART place, before the first press');
+      const is = (want, why) => assert.deepEqual(plan(), want, `${tag}: ${why}`), proCap = () => o.drive(1);
+      o.put(SEQ, 0x60b49990); o.put(SEQ_BASE, SEQ); o.put(SHADOW, 0x1ff, 2); o.do('s1', 'wait:300');
+      o.drive(0); o.setProp(PM, 2); camera(); const NATURAL = plan(); assert.ok(NATURAL[0] !== 1); o.setProp(PM, 0x6b); camera(); is(ART, 'an ART place, H Silent');
       /* the task's stack: what the planner leaves of it */
-      o.ok(`trace:${o.sym.precap_precap_main}`); o.setProp(PROP.seq, 0); o.do('rec', 'wait:200'); is(ART, 'on, single drive');
+      o.ok(`trace:${o.sym.precap_precap_main}`); proCap(); o.screen(); o.setProp(PROP.seq, 0); o.do('wait:200'); is(ART, 'the task runs, single drive');
       const top = parseInt(hits.at(-1).regs.sp), low = top - 0xf00; for (let i = 0; i < 0xb00; i += 64) o.ok(`write:${h(low + i)}=${'a5'.repeat(64)}`);
-      silentH(); o.do('wait:200'); o.ours('on'); is(looks ? NATURAL : ART, 'on, silent sequential H'); camera(); is(looks ? NATURAL : ART, 'the camera plans again');
-      o.setProp(PROP.seq, 0); o.do('wait:200'); is(ART, 'back to single'); silentH(); o.do('wait:200');
+      proCap(); o.do('wait:200'); o.ours('on'); is(looks ? NATURAL : ART, 'Pro Cap'); camera(); is(looks ? NATURAL : ART, 'the camera plans again');
+      o.setProp(PROP.seq, 0); o.do('wait:200'); is(ART, 'back to single'); proCap(); o.do('wait:200');
       const left = o.read(low, 0xb00).findIndex((b) => b !== 0xa5); assert.ok(left < 0 || left > 0x400, `stack left: ${left}`);
       o.setProp(PM, 2); camera(); is(NATURAL, 'Natural'); o.setProp(PM, 0x6b); camera(); is(looks ? NATURAL : ART, 'the ART place again');
       /* noise reduction makes the camera set 3 blocks aside for Natural */
       o.setProp(PROP.nr, 1); o.setProp(PM, 2); camera(); is([2, 0xe00], 'Natural with noise reduction'); o.setProp(PM, 0x6b); camera(); is(looks ? [2, 0xe00] : ART, 'the ART place with it'); o.setProp(PROP.nr, 0); camera();
       /* a photo memory in use is planned again only after the burst */
-      if (looks) { o.put(SHOOTING, 1); o.do('rec', 'wait:200'); is(NATURAL, 'switched off during a burst'); o.put(SHOOTING, 0); o.do('wait:200'); } else o.do('rec', 'wait:200');
-      is(ART, 'off'); o.stock('off'); camera(); is(ART, 'off, the camera plans again');
+      if (looks) { o.put(SHOOTING, 1); o.drive(0); o.do('wait:200'); is(NATURAL, 'another mode during a burst'); o.put(SHOOTING, 0); o.do('wait:200'); } else { o.drive(0); o.do('wait:200'); }
+      is(ART, 'H Silent'); o.stock('H Silent'); camera(); is(ART, 'H Silent, the camera plans again');
       o.close(); fs.rmSync(img, { force: true }); return left < 0 ? 'more than 0xb00' : h(left);
     };
     const left = [await run('look', true), await run('no_looks', false)];
-    return `while on in silent sequential H a look gets the memory plan of Natural, and that of ART places again after; without LOOKS.BIN always the latter; stack left ${left}`;
+    return `in Pro Cap a look gets the memory plan of Natural, and that of ART places again after; without LOOKS.BIN always the latter; stack left ${left}`;
   },
   sign_monitor: (n) => sign(n, 'tft', 1.1),
   sign_viewfinder: (n) => sign(n, 'evf', 1.7),
   /* at the lowest speed (H fps 5) the camera waits in HsContTake2 for the next frame, where faster bursts pass HsContTake3 and 4 */
   async slow(n) {
     const o = await camera(n); o.on(); o.arm();
-    for (let i = 0; i < 8; i++) { o.frame(); o.state(25); o.do('wait:60'); o.state(WAIT); o.state(29); o.state(TAKE1); o.do('wait:60'); assert.equal(o.label(), 'Pre-capture (On)', `frame ${i + 1}`); }
+    for (let i = 0; i < 8; i++) { o.frame(); o.state(25); o.do('wait:60'); o.state(WAIT); o.state(29); o.state(TAKE1); o.do('wait:60'); assert.equal(o.state_(ST.failed, 1), 0, `frame ${i + 1}`); }
     assert.equal(o.state_(ST.held), 6); assert.deepEqual(o.log(), holding(8)); o.full(true); o.do('wait:60'); o.frames(2);
     assert.deepEqual(o.log(), [...many('save', 3, 8), 'stock 9', 'stock 10']); assert.equal(o.state_(ST.failed, 1), 0); o.close();
     return 'a burst that waits in HsContTake2 between frames is held and saved like any other';
   },
-  /* the sign follows the settings by itself, without a button or a new screen */
-  async sign_follows(n) {
-    const o = await camera(n), at = (t) => { o.shot(t); return path.join(TMP, `${n}_${String(o.shots).padStart(2, '0')}_${t}.png`); };
-    o.do('s1', 'wait:500'); colorIs(at('off'), 'none'); o.on(); o.do('wait:300'); colorIs(at('ready'), 'green');
-    for (const [k, bad, good] of [['nr', 1, 0], ['af', 2, 0], ['seq', 0, 1]]) {
-      o.setProp(PROP[k], bad); o.do('wait:400'); colorIs(at(`${k}_not_ready`), 'amber');
-      o.setProp(PROP[k], good); o.do('wait:400'); colorIs(at(`${k}_ready`), 'green');
-    }
-    /* another screen in between */
-    o.do('menu', 'wait:300'); o.setProp(PROP.nr, 1); o.do('wait:2500', 'menu', 'wait:500'); colorIs(at('changed_in_menu'), 'amber'); o.setProp(PROP.nr, 0); o.do('wait:400');
-    /* green while it holds frames, red when it stops itself */
-    o.arm(); o.frames(3); o.do('wait:200'); colorIs(at('holding'), 'green');
-    o.put(WORDS[1][0], WORDS[1][1]); o.do('wait:400'); assert.equal(o.state_(ST.failed, 1), 1); colorIs(at('stopped'), 'red'); assert.match(o.label(), /\(E08\)/);
-    o.close();
-    return 'green, amber and red by itself within 0.4 s, also after a change in the menu; green while frames are held';
-  },
-  async menu(n) {
-    const o = await open(n); o.do('SET:47=2395', 'menu', 'left', 'down*3', 'right', 'down', 'right', 'right', 'right', 'down'); o.shot('lens_correction');
-    o.do('down'); o.shot('pre_capture'); o.do('ok'); o.shot('list'); assert.equal(o.ok('setting:47').setting?.value, FUNC, 'the place after Live Info');
-    o.do('right', 'down'); o.shot('next'); o.do('ok'); assert.equal(o.ok('setting:47').setting?.value, 0x3bf, 'then Screenshot'); o.close();
-    return 'the row after Lens Correction chooses it; Screenshot follows';
+  /* the arrows follow the button by themselves, without a new screen */
+  async arrows_follow(n) {
+    const o = await camera(n), at = (t, want) => { o.shot(t); arrows(path.join(TMP, `${n}_${String(o.shots).padStart(2, '0')}_${t}.png`), want); };
+    const press = (t, want) => { o.half(); o.do('wait:120'); at(`${t}_half`, want); o.do('s1:up', 'wait:120'); at(`${t}_released`, false); o.state(0); };
+    o.do('s1', 'wait:300'); o.drive(0); o.screen(); press('h_silent', false); o.on(); at('pro_cap', false); press('pro_cap', true); press('again', true);
+    for (const [k, bad, good] of [['nr', 1, 0], ['af', 2, 0]]) { o.setProp(PROP[k], bad); press(`${k}_does_not_fit`, false); o.setProp(PROP[k], good); }
+    press('fits_again', true);
+    /* from the half-press through the burst, until the button is let go */
+    o.arm(); o.frames(3); o.do('wait:100'); at('holding', true); o.full(true); o.do('wait:60'); o.frames(2); o.do('wait:60'); at('full', true); o.full(false); o.do('s1:up', 'wait:150'); at('full_released', false);
+    o.put(SEQ + 0x194, 0x8000); o.state(30); o.frame({ last: true }); o.end(); o.idle(); o.done(); o.do('wait:35000'); at('after', false);
+    /* gone when it stops itself */
+    o.state(0); o.arm(); o.frames(3); o.do('wait:100'); at('second', true); o.put(WORDS[1][0], WORDS[1][1]); o.do('wait:300'); assert.equal(o.state_(ST.failed, 1), 1); assert.equal(o.state_(ST.lastFail), 8); at('stopped', false); o.close();
+    return 'there within 0.12 s of a half-press, through the burst, gone within 0.15 s of the release; never in H Silent, with settings that do not fit, or after it stopped itself';
   },
 };
 

@@ -176,6 +176,14 @@ Test build 0.5.2A (`ba2e9df47feabb1823fe49f6287746cc24f2f21cf85d31a80667c329c9bc
 
 v0.5.3 (`4d20795385c786cc785172d80c69f28279415885981f3b3d948dd1b2d983934e`) is built from the same code as 0.5.2A, with a version text one letter shorter, which moves the parts after it in boot1 by four bytes. The release file itself has not been reported from the camera yet.
 
+## After v0.5.3: the drive mode Pro Cap (target `precap_osd`)
+
+Asked for by the user, 2026-12-27: Pre-capture becomes a drive mode right of H Silent, with green arrows around the green focus sign.
+
+Test build 0.5.3A (`7e7680790db37f2ec531bb4679734d4bb0c6bdc24969a5a78ee8826a047d2fd6`): on the camera the arrows were left of the focus sign, and they went when the photos started. Test build 0.5.3B (`7d2339d441ff1b4a3129e6b1d47cb57386d5d8ee8baabdb6c8a40b4430405029`): the arrows moved on the monitor, full name Pro Capture. On the camera, 2026-12-27, user: "they fixed both issues". Not reported: the individual steps. The arrows still go when the photos start, with all other signs.
+
+v0.5.4 (`b624e7aa611c7465d89cd04e77ae720fe50f7ed189dcbf98e1eb9ea2c82736c7`) is built from the same code as 0.5.3B, with a version text one letter shorter, which moves the parts after it in boot1 by four bytes. The release file itself has not been reported from the camera yet.
+
 ## After v0.4.1: SAVING while a screenshot is written (target `precap_osd`)
 
 Test build 0.4.W (`d8cf442be46a9cb67b316d3891738e453815aa7d71042160a97f99e9a8d9da3b`, 0.4.V plus the sign), 2026-12-25, user, in reply to the request to test it: "Tested on camera, looks good."

@@ -1,5 +1,25 @@
 # Release notes: Caduceus for the OM-D E-M10 Mark II
 
+## v0.5.4 (2026-12-27)
+
+For the Olympus OM-D E-M10 Mark II with firmware 1.4 only. Setup > Firmware shows `CadOS 0.5.4`. Still experimental: prepare a second card with the original firmware first ([INSTALL.md](INSTALL.md)). Pre-capture became a drive mode.
+
+### Changed since v0.5.3
+
+- **Pre-capture is now Pro Cap, a drive mode** right of sequential H Silent. Its full name on the screen is Pro Capture. The button function is gone: if a button was set to Pre-capture, give it another function.
+- **The arrows are green, larger and around the green focus sign** at the upper right. They show while you hold the shutter button, until the camera starts taking photos and clears all signs from the screen. The amber and red ones are gone: no arrows means that a setting does not fit or that Pro Cap stopped itself.
+
+### What was checked
+
+**On one E-M10 Mark II**, with the last test build: the green focus sign is inside the arrows, and the full name is Pro Capture. Not reported: each step of the test, such as the viewfinder and whether Pro Cap is still chosen after switching off and on. That build has the same code as this release; the version text is one letter shorter here, which moves some code by four bytes. The release file itself has run only in the emulator so far.
+
+### Known limits
+
+- In playback without the information page, a screenshot of a 4:3 photo is not saved (found in the emulator). Press INFO first. The function has not changed since it was made.
+- The limits of v0.5.1 and v0.5.0 still apply.
+
+`LOOKS.BIN` has not changed.
+
 ## v0.5.3 (2026-12-26)
 
 For the Olympus OM-D E-M10 Mark II with firmware 1.4 only. Setup > Firmware shows `CadOS 0.5.3`. Still experimental: prepare a second card with the original firmware first ([INSTALL.md](INSTALL.md)). One small change, no new functions.

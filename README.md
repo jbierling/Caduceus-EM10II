@@ -21,7 +21,7 @@ Mark II.
 > firmware 1.4 only**. Never install it on any other camera.
 
 > [!NOTE]
-> **Version 0.5.3 is experimental.** It runs on one real camera, where its main features have been tried, some of them
+> **Version 0.5.4 is experimental.** It runs on one real camera, where its main features have been tried, some of them
 > with earlier versions and test builds. Much of the rest has only run in an emulator. See [what was checked](docs/RELEASE_NOTES.md#what-was-checked).
 
 ## Why?
@@ -44,7 +44,7 @@ you make your own. It also adds a few things that owners of old manual lenses wi
   electronic contacts. The one you mark is written into new photos.
 - **Shutter in Video** *(since 0.4.0)*: in movie mode, half-press the shutter button to focus, press it fully to start
   recording and again to stop.
-- **Pre-capture** *(since 0.5.0)*: hold the shutter button halfway, and when you press fully the camera also saves up to six
+- **Pro Cap** *(a button function named Pre-capture in 0.5.0 to 0.5.3)*, a drive mode: hold the shutter button halfway, and when you press fully the camera also saves up to six
   photos from just before. For the moment you would have missed.
 - **Battery percentage** *(since 0.5.0)* below the camera's battery sign.
 - **Live Info** *(since 0.5.0)*: focus distance, depth of field and a focus meter in live view.
@@ -93,29 +93,29 @@ The next step checks this file and refuses anything other than the official vers
 ### 3. Build your update
 
 ```bash
-python3 port/scripts/build_em10ii.py --from-edits port/releases/v0.5.3/edits.json --dist dist/v0.5.3
+python3 port/scripts/build_em10ii.py --from-edits port/releases/v0.5.4/edits.json --dist dist/v0.5.4
 ```
 
 This takes a minute or so and needs nothing but Python. On Windows, use `python` instead of `python3`.
 
-Your files are now in `dist/v0.5.3/`. The last line printed should end with this checksum:
+Your files are now in `dist/v0.5.4/`. The last line printed should end with this checksum:
 
 ```text
-sha256=4d20795385c786cc785172d80c69f28279415885981f3b3d948dd1b2d983934e
+sha256=b624e7aa611c7465d89cd04e77ae720fe50f7ed189dcbf98e1eb9ea2c82736c7
 ```
 
 If it does not, do not install the file.
 
 ### 4. Put it on the camera
 
-1. Make a clearly labelled **rescue card** first: copy the `DCOLYMP` folder from `dist/v0.5.3/restore/` to the
+1. Make a clearly labelled **rescue card** first: copy the `DCOLYMP` folder from `dist/v0.5.4/restore/` to the
    top level of a spare SD card.
-2. Copy the **`DCOLYMP`** and **`EM10MOD`** folders from `dist/v0.5.3/` to the top level of your shooting card.
+2. Copy the **`DCOLYMP`** and **`EM10MOD`** folders from `dist/v0.5.4/` to the top level of your shooting card.
 3. With a **full battery** and the camera off, insert the shooting card.
 4. **Hold OK while switching the camera on**, until the orange card light stays on.
 5. **Wait about two minutes.** Do not switch off, open the battery door or remove the card while it writes.
 6. When it has finished, switch the camera off and on again.
-7. *Setup → Firmware* should read **CadOS 0.5.3**.
+7. *Setup → Firmware* should read **CadOS 0.5.4**.
 8. Delete the `DCOLYMP` folder from your shooting card. **Keep `EM10MOD`**, it holds your looks.
 
 Formatting a card in the camera removes `EM10MOD`, so copy it back afterwards. Without it, the camera shows its own
@@ -157,14 +157,12 @@ Looks can be used in two ways, in the same order.
 - In *Custom Menu B → Button Function*, set a button to **Screenshot**. Pictures are saved as `SHOT0000.PNG`,
   `SHOT0001.PNG` and so on, in the top folder of the card. **SAVING** shows on the screen until the file is on the card.
 
-**Pre-capture** *(since 0.5.0)*
-- In *Custom Menu B → Button Function*, set a button to **Pre-capture**. Choose the drive mode **sequential H Silent** (the one
-  with the heart) and S-AF or MF.
-- Press the button: live view shows two small round arrows at the lower left. Green means ready, amber that a setting does
-  not fit. Hold the shutter button halfway, and press fully when it happens. The
-  camera saves up to six photos from before that moment and goes on until you let go. Let go without pressing fully, and
+**Pro Cap** *(a drive mode since 0.5.4; before, the button function Pre-capture)*
+- Choose the drive mode **Pro Cap**, right of **sequential H Silent** (the one with the heart), and S-AF or MF.
+- Hold the shutter button halfway: two green arrows show around the camera's green focus sign. Press fully when it happens.
+  The camera saves up to six photos from before that moment and goes on until you let go. Let go without pressing fully, and
   nothing is saved.
-- It is off again each time the camera starts. [More details](docs/USER_GUIDE.md#pre-capture).
+- No arrows means that a setting does not fit. [More details](docs/USER_GUIDE.md#pro-cap).
 
 **Live Info** *(since 0.5.0)*
 - Switch it on in *Custom Menu A*, row **Live Info**, or set a button to **Live Info**.

@@ -117,9 +117,9 @@ async function sign(n, device, scale) {
   };
   const stock = await run('stock', []), ours = await run('ours', [EDITS]), seen = [];
   stock.forEach(([f, want], i) => {
-    const name = path.basename(f), d = box(f, ours[i][0]); seen.push(`${name}: ${d}`);
+    const name = path.basename(f), d = box(f, ours[i][0]), k = fs.readFileSync(f).readUInt32BE(16) === 720 ? 1 : scale;   // the menu is always on the monitor seen.push(`${name}: ${d}`);
     if (!want) assert.equal(d, null, `${name}: like stock`);
-    else assert.ok(d && d[0] >= 8 * scale - 1 && d[1] >= 33 * scale - 1 && d[2] <= 68 * scale + 1 && d[3] <= 53 * scale + 1, `${name}: only the place below the sign: ${d}`);
+    else assert.ok(d && d[0] >= 8 * k - 1 && d[1] >= 33 * k - 1 && d[2] <= 68 * k + 1 && d[3] <= 53 * k + 1, `${name}: only the place below the sign: ${d}`);
   });
   fs.writeFileSync(path.join(TMP, `${n}.txt`), seen.join('\n'));
   return 'shows and goes with the camera\'s sign in live view, control panel, menu and playback; nothing else on the screen differs from stock';
@@ -258,7 +258,7 @@ const CASES = {
   async menu(n) {
     const o = await open(n); o.do('SET:47=2395'); for (const k of ['menu', 'left', 'down', 'down', 'down', 'right', 'down', 'right', 'right', 'right', 'down']) o.ok(k);
     o.shot('live_info'); o.do('ok'); assert.equal(o.ok('setting:47').setting?.value, FUNC, 'the row after Lens Corr.'); o.shot('list');
-    o.do('right', 'down', 'ok'); assert.equal(o.ok('setting:47').setting?.value, 2397, 'then Pre-capture'); o.do('right', 'down', 'ok'); assert.equal(o.ok('setting:47').setting?.value, 0x3bf, 'then Screenshot'); o.close();
+    o.do('right', 'down', 'ok'); assert.equal(o.ok('setting:47').setting?.value, 0x3bf, 'then Screenshot'); o.close();
     return 'the row after Lens Corr. chooses it; Screenshot follows';
   },
 };

@@ -137,7 +137,7 @@ const CASES = {
   async menu(n) {
     const o = await open(n); o.do(`SET:47=${IR_SWAP}`, 'menu', 'left', 'down*3', 'right', 'down', 'right', 'right', 'right'); o.shot('before');
     o.do('down'); o.shot('lens_correction'); o.do('ok'); o.shot('list'); assert.equal(o.ok('setting:47').setting?.value, LENS, 'the place after IR Swap');
-    o.do('right', 'down*3'); o.shot('next'); o.do('ok'); assert.equal(o.ok('setting:47').setting?.value, 0x3bf, 'then Screenshot'); o.close();
+    o.do('right', 'down*2'); o.shot('next'); o.do('ok'); assert.equal(o.ok('setting:47').setting?.value, 0x3bf, 'then Screenshot'); o.close();
     return 'the row after IR Swap chooses it; Screenshot follows';
   },
 };

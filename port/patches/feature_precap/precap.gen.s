@@ -142,7 +142,7 @@ _precap_pools_full:
 	.size	_precap_pools_full, .-_precap_pools_full
 	.type	_precap_real_full, @function
 _precap_real_full:
-	mov (_precap+80),d0
+	mov (_precap+72),d0
 	not d0
 	and 1,d0
 	rets
@@ -229,7 +229,7 @@ _precap_walk:
 	.type	_precap_ready, @function
 _precap_ready:
 	mov _precap,a0
-	movbu (56,a0),d0
+	movbu (52,a0),d0
 	cmp 0,d0
 	bne .L76
 .L78:
@@ -239,7 +239,7 @@ _precap_ready:
 	movbu (a0),d0
 	cmp 0,d0
 	beq .L78
-	movbu (57,a0),d0
+	movbu (53,a0),d0
 	cmp 0,d0
 	bne .L78
 	movbu (44,a0),d0
@@ -301,7 +301,7 @@ _precap_slot_replace:
 	bne .L88
 	asl2 d2
 	mov d2,a0
-	mov d3,(_precap+164,a0)
+	mov d3,(_precap+156,a0)
 .L88:
 	ret [d2,d3],24
 	.size	_precap_slot_replace, .-_precap_slot_replace
@@ -309,7 +309,7 @@ _precap_slot_replace:
 _precap_gate:
 	movm [d2,a2],(sp)
 	add -12,sp
-	mov 12,d0
+	mov 13,d0
 	call _precap_gate_n,[],0
 	mov d0,d2
 	cmp 0,d0
@@ -453,7 +453,7 @@ _precap_trim:
 	.type	_precap_enter.part.0, @function
 _precap_enter.part.0:
 	mov 1,d0
-	movbu d0,(_precap+116)
+	movbu d0,(_precap+108)
 	clr d0
 	movbu d0,(_precap+1)
 	movbu d0,(_precap+2)
@@ -465,45 +465,23 @@ _precap_failsafe:
 	add -12,sp
 	mov d0,d2
 	call _precap_disarm,[],0
-	movbu (_precap+57),d0
+	movbu (_precap+53),d0
 	cmp 0,d0
 	bne .L130
 	mov 1,d0
-	movbu d0,(_precap+57)
-	mov d2,(_precap+160)
-	mov (_precap+112),d0
+	movbu d0,(_precap+53)
+	mov d2,(_precap+152)
+	mov (_precap+104),d0
 	and -3,d0
 	cmp 1,d0
 	bne .L130
 	mov 5,d0
-	mov d0,(_precap+112)
-	mov (_precap+64),d0
-	mov d0,(_precap+124)
+	mov d0,(_precap+104)
+	mov (_precap+56),d0
+	mov d0,(_precap+116)
 .L130:
 	ret [d2],16
 	.size	_precap_failsafe, .-_precap_failsafe
-	.type	_pc_image, @function
-_pc_image:
-	add -12,sp
-	movbu (_precap+44),d0
-	cmp 0,d0
-	beq .L133
-	movbu (_precap+57),d0
-	cmp 0,d0
-	bne .L136
-	call _precap_gate,[],0
-	cmp 0,d0
-	beq .L137
-	mov 2,d0
-	jmp .L133
-.L136:
-	mov 3,d0
-	jmp .L133
-.L137:
-	mov 1,d0
-.L133:
-	ret [],12
-	.size	_pc_image, .-_pc_image
 	.type	_precap_flush, @function
 _precap_flush:
 	movm [d2,d3,a2,a3],(sp)
@@ -513,12 +491,12 @@ _precap_flush:
 	mov _precap,a3
 	mov (12,a3),d0
 	cmp 0,d0
-	beq .L139
+	beq .L133
 	mov d3,d0
 	call _precap_seq_ok,[],0
 	extbu d0
 	cmp 0,d0
-	beq .L139
+	beq .L133
 	mov d3,a0
 	mov (520,a0),d2
 	mov 4,d1
@@ -526,16 +504,16 @@ _precap_flush:
 	call _fovea_dram_ptr,[],0
 	extbu d0
 	cmp 0,d0
-	bne .L141
-.L142:
+	bne .L135
+.L136:
 	mov 10,d0
-	jmp .L155
-.L141:
+	jmp .L149
+.L135:
 	mov (12,a3),d1
 	mov d2,d0
 	call _precap_walk,[],0
 	cmp 0,d0
-	beq .L142
+	beq .L136
 	mov a2,(16,sp)
 	clr d0
 	mov d0,(12,sp)
@@ -544,14 +522,14 @@ _precap_flush:
 	call _precap_trim,[],0
 	mov (12,a3),d0
 	cmp 0,d0
-	beq .L139
+	beq .L133
 	movbu (30,a2),d0
 	cmp 0,d0
-	bne .L139
+	bne .L133
 	mov 13,d0
-.L155:
+.L149:
 	movbu d0,(30,a2)
-.L139:
+.L133:
 	ret [d2,d3,a2,a3],36
 	.size	_precap_flush, .-_precap_flush
 	.type	_precap_call_done.isra.0, @function
@@ -559,9 +537,9 @@ _precap_call_done.isra.0:
 	add -12,sp
 	extbu d0
 	cmp 0,d0
-	beq .L157
+	beq .L151
 	call _precap_disarm,[],0
-.L157:
+.L151:
 	ret [],12
 	.size	_precap_call_done.isra.0, .-_precap_call_done.isra.0
 	.type	_precap_inject, @function
@@ -576,38 +554,38 @@ _precap_inject:
 	mov (-1581155228),a1
 	mov (-1581155224),a0
 	cmp 0,d1
-	bne .L164
+	bne .L158
 	movhu (12,sp),d0
 	and d3,d0
 	exthu d0
-	jmp .L172
-.L164:
+	jmp .L166
+.L158:
 	mov d3,d0
 	exthu d0
 	not d0
 	movhu (12,sp),d2
 	and d2,d0
-.L172:
-	cmp a0,a1
-	beq .L166
-.L168:
-	mov -1,d0
-	jmp .L163
 .L166:
+	cmp a0,a1
+	beq .L160
+.L162:
+	mov -1,d0
+	jmp .L157
+.L160:
 	movhu (12,sp),d2
 	xor d3,d2
 	exthu d2
 	cmp 1,d2
-	bhi .L168
+	bhi .L162
 	btst 1,d0
-	beq .L168
+	beq .L162
 	mov 257,d0
 	call _fw_ui_key_inject_level,[],0
 	clr d1
 	sub d0,d1
 	or d1,d0
 	lsr 31,d0
-.L163:
+.L157:
 	ret [d2,d3],28
 	.size	_precap_inject, .-_precap_inject
 	.global _memset
@@ -616,15 +594,15 @@ _memset:
 	movm [a2],(sp)
 	mov (16,sp),a1
 	mov 0,a0
-.L175:
+.L169:
 	cmp a0,a1
-	beq .L178
+	beq .L172
 	mov a0,a2
 	add d0,a2
 	movbu d1,(a2)
 	inc a0
-	jmp .L175
-.L178:
+	jmp .L169
+.L172:
 	mov d0,a0
 	retf [a2],4
 	.size	_memset, .-_memset
@@ -636,11 +614,11 @@ _precap_frame_done:
 	mov d0,a3
 	mov (32848),d3
 	cmp 0,d3
-	beq .L180
+	beq .L174
 	call _fw_orig_seq_frame_done,[],0
 	mov d0,d2
-	jmp .L179
-.L180:
+	jmp .L173
+.L174:
 	mov (_precap+24),d0
 	inc d0
 	mov d0,(_precap+24)
@@ -656,64 +634,64 @@ _precap_frame_done:
 	call _fovea_dram_ptr,[],0
 	extbu d0
 	cmp d3,d0
-	beq .L182
+	beq .L176
 	mov (404,a3),d0
 	mov d0,(40,sp)
-.L182:
+.L176:
 	mov (_precap+16),d0
 	cmp 1,d0
-	beq .L183
+	beq .L177
 	mov (_precap+16),d0
 	cmp 2,d0
-	bne .L184
-.L183:
+	bne .L178
+.L177:
 	mov (_precap+16),d2
-	jmp .L185
-.L184:
+	jmp .L179
+.L178:
 	movbu (_precap+2),d0
 	cmp 0,d0
-	beq .L186
+	beq .L180
 	mov 1,d0
 	movbu d0,(56,sp)
 	mov 1,d2
-	jmp .L185
-.L186:
+	jmp .L179
+.L180:
 	mov (40,sp),d2
 	lsr 14,d2
 	and 2,d2
-.L185:
+.L179:
 	movbu d2,(59,sp)
 	movbu (_precap),d0
 	cmp 0,d0
-	bne .L187
+	bne .L181
 	mov 1,d0
-	jmp .L279
-.L187:
+	jmp .L273
+.L181:
 	movbu (_precap+1),d0
 	cmp 0,d0
-	beq .L189
+	beq .L183
 	mov d2,d0
 	extbu d0
 	cmp 1,d0
-	bne .L190
+	bne .L184
 	movbu (56,sp),d0
 	cmp 1,d0
-	bne .L191
-.L190:
+	bne .L185
+.L184:
 	movbu (1636071684),d0
 	cmp 3,d0
-	bne .L192
+	bne .L186
 	movbu (1636072066),d0
 	cmp 2,d0
-	bne .L192
+	bne .L186
 	mov (_precap+4),a2
 	cmp 0,a2
-	bne .L193
+	bne .L187
 	mov a3,d0
 	call _precap_seq_ok,[],0
 	extbu d0
 	cmp a2,d0
-	beq .L194
+	beq .L188
 	mov 520,a1
 	add a3,a1
 	mov a1,(24,sp)
@@ -722,26 +700,26 @@ _precap_frame_done:
 	call _fovea_dram_ptr,[],0
 	extbu d0
 	cmp a2,d0
-	beq .L281
+	beq .L275
 	movbu (56,sp),d0
 	cmp 1,d0
-	beq .L196
+	beq .L190
 	movhu (1633568048),d0
 	cmp a2,d0
-	beq .L197
+	beq .L191
 	mov (1633568028),d0
 	btst 16896,d0
-	bne .L198
+	bne .L192
 	mov (608,a3),d1
 	cmp a2,d1
-	beq .L199
+	beq .L193
 	mov (200,a3),a2
 	cmp 0,a2
-	bne .L199
+	bne .L193
 	mov (644,a3),a0
 	mov a0,(36,sp)
 	cmp a2,a0
-	beq .L196
+	beq .L190
 	mov 4,d1
 	mov a0,d0
 	mov a0,(20,sp)
@@ -749,46 +727,46 @@ _precap_frame_done:
 	extbu d0
 	mov (20,sp),a0
 	cmp a2,d0
-	beq .L200
+	beq .L194
 	movhu (184,a0),d0
 	movhu d0,(52,sp)
 	exthu d0
 	cmp 8,d0
-	bls .L196
-.L200:
+	bls .L190
+.L194:
 	mov 11,d0
-	jmp .L280
-.L199:
+	jmp .L274
+.L193:
 	mov 10,d1
 	movbu d1,(57,sp)
 	and 16896,d0
 	mov d0,a2
-	jmp .L201
-.L198:
-	mov 9,d0
-	jmp .L280
-.L197:
-	mov 8,d0
-	jmp .L280
-.L194:
-	mov 6,d0
-	jmp .L280
-.L193:
-	mov 5,d0
-	jmp .L279
+	jmp .L195
 .L192:
-	mov 4,d0
-	jmp .L279
+	mov 9,d0
+	jmp .L274
 .L191:
+	mov 8,d0
+	jmp .L274
+.L188:
+	mov 6,d0
+	jmp .L274
+.L187:
+	mov 5,d0
+	jmp .L273
+.L186:
+	mov 4,d0
+	jmp .L273
+.L185:
 	mov 3,d0
-	jmp .L279
-.L189:
+	jmp .L273
+.L183:
 	mov 2,d0
-.L279:
+.L273:
 	movbu d0,(57,sp)
 	mov d3,a2
-	jmp .L201
-.L196:
+	jmp .L195
+.L190:
 	mov (24,sp),a0
 	mov (a0),a2
 	mov (280,a2),d0
@@ -799,20 +777,20 @@ _precap_frame_done:
 	call _precap_walk,[],0
 	mov d0,(32,sp)
 	cmp 0,d0
-	bne .L201
+	bne .L195
 	mov 10,d0
 	movbu d0,(58,sp)
-.L281:
+.L275:
 	mov 7,d0
-.L280:
+.L274:
 	movbu d0,(57,sp)
-.L201:
+.L195:
 	movbu (57,sp),d0
 	cmp 0,d0
-	beq .L205
+	beq .L199
 	mov (_precap+12),d0
 	cmp 0,d0
-	beq .L214
+	beq .L208
 	mov sp,a1
 	add 28,a1
 	mov a1,d1
@@ -820,44 +798,44 @@ _precap_frame_done:
 	call _precap_flush,[],0
 	movbu (58,sp),d0
 	cmp 0,d0
-	bne .L214
+	bne .L208
 	movbu (57,sp),d0
 	cmp 1,d0
-	beq .L214
+	beq .L208
 	mov 18,d0
-	jmp .L284
-.L205:
+	jmp .L278
+.L199:
 	movbu (56,sp),d0
 	cmp 1,d0
-	bne .L208
+	bne .L202
 	mov d0,(_precap+16)
 	mov (_precap+12),d0
 	cmp 0,d0
-	beq .L209
+	beq .L203
 	mov (608,a3),d0
 	cmp 0,d0
-	beq .L210
+	beq .L204
 	mov (200,a3),d0
 	cmp 0,d0
-	bne .L210
+	bne .L204
 	mov (1633568028),d3
 	btst 16896,d3
-	bne .L210
-.L211:
+	bne .L204
+.L205:
 	mov (_precap+12),d0
 	cmp 0,d0
-	beq .L286
+	beq .L280
 	mov (280,a2),d2
 	mov d2,d0
 	call _precap_head_id,[],0
 	cmp 0,d0
-	beq .L210
+	beq .L204
 	mov 20,d1
 	mul d1,d0
 	mov d0,a0
 	movhu (1636069818,a0),d0
 	cmp 0,d0
-	bne .L210
+	bne .L204
 	movhu (400,a3),d1
 	movhu d1,(24,sp)
 	mov a3,d0
@@ -867,40 +845,40 @@ _precap_frame_done:
 	mov (56,a0),d1
 	mov (280,a2),a1
 	cmp a1,d2
-	beq .L210
+	beq .L204
 	mov d1,d2
 	and 15,d2
 	cmp 3,d2
-	beq .L228
+	beq .L222
 	movhu (24,sp),d1
 	exthu d0
 	inc d0
 	cmp d0,d1
-	bne .L229
+	bne .L223
 	mov d3,d0
 	and 16896,d0
-	jmp .L212
-.L228:
+	jmp .L206
+.L222:
 	mov 6,d0
-	jmp .L212
-.L229:
+	jmp .L206
+.L223:
 	mov 7,d0
-.L212:
+.L206:
 	mov (_precap+12),d1
 	add -1,d1
 	mov d1,(_precap+12)
 	cmp 0,d0
-	bne .L210
+	bne .L204
 	mov (_precap+36),d0
 	inc d0
 	mov d0,(_precap+36)
-	jmp .L211
-.L286:
+	jmp .L205
+.L280:
 	mov (280,a2),d1
 	mov (32,sp),d0
 	cmp d0,d1
-	beq .L209
-.L210:
+	beq .L203
+.L204:
 	mov 16,d0
 	movbu d0,(58,sp)
 	mov sp,a1
@@ -911,25 +889,25 @@ _precap_frame_done:
 	mov a2,d1
 	mov a3,d0
 	call _precap_trim,[],0
-.L209:
+.L203:
 	mov (_precap+12),d0
 	cmp 0,d0
-	beq .L214
+	beq .L208
 	movbu (58,sp),d0
 	cmp 0,d0
-	bne .L214
+	bne .L208
 	mov 13,d0
-.L284:
+.L278:
 	movbu d0,(58,sp)
-.L214:
+.L208:
 	mov (_precap+28),d0
 	inc d0
 	mov d0,(_precap+28)
 	mov a3,d0
 	call _fw_orig_seq_frame_done,[],0
 	mov d0,d2
-	jmp .L223
-.L208:
+	jmp .L217
+.L202:
 	extbu d2
 	mov d2,(_precap+16)
 	call _fw_psw_get,[],0
@@ -959,37 +937,37 @@ _precap_frame_done:
 	mov d1,(48,sp)
 	mov (36,sp),a0
 	cmp 0,a0
-	beq .L215
+	beq .L209
 	movhu (184,a0),d0
 	movhu d0,(54,sp)
-.L215:
+.L209:
 	mov (44,sp),d0
 	or 512,d0
 	cmp d1,d0
-	beq .L216
+	beq .L210
 	mov 1,d0
-	jmp .L282
-.L216:
+	jmp .L276
+.L210:
 	mov (644,a3),d0
 	cmp d0,a0
-	bne .L218
+	bne .L212
 	movhu (54,sp),d1
 	movhu (52,sp),d0
 	cmp d0,d1
-	beq .L217
-.L218:
+	beq .L211
+.L212:
 	mov 9,d0
-.L282:
+.L276:
 	movbu d0,(58,sp)
-.L217:
+.L211:
 	mov (280,a2),d1
 	mov (28,sp),d0
 	cmp d0,d1
-	beq .L219
+	beq .L213
 	mov 2,d0
 	call _precap_disarm,[],0
-	jmp .L207
-.L219:
+	jmp .L201
+.L213:
 	mov (_precap+12),d0
 	inc d0
 	mov d0,(_precap+12)
@@ -999,30 +977,30 @@ _precap_frame_done:
 	movhu (1633568048),d1
 	mov d1,a0
 	cmp 0,d1
-	beq .L230
+	beq .L224
 	movbu (59,sp),d0
 	cmp 2,d0
-	beq .L220
+	beq .L214
 	cmp 1,d1
-	bne .L221
+	bne .L215
 	mov (_precap+12),d0
 	cmp 6,d0
-	bls .L222
-.L221:
+	bls .L216
+.L215:
 	mov 6,d3
-	jmp .L220
-.L222:
+	jmp .L214
+.L216:
 	mov d1,(20,sp)
 	call _fw_take_free,[],0
 	mov (20,sp),a0
 	cmp 0,d0
-	bne .L221
+	bne .L215
 	mov (_precap+12),d3
 	add -1,d3
-	jmp .L220
-.L230:
+	jmp .L214
+.L224:
 	mov d1,d3
-.L220:
+.L214:
 	mov sp,a1
 	add 28,a1
 	mov a1,(16,sp)
@@ -1034,38 +1012,38 @@ _precap_frame_done:
 	movbu (58,sp),d0
 	mov (20,sp),a0
 	cmp 0,d0
-	bne .L223
+	bne .L217
 	mov (_precap+12),d0
 	cmp 7,d0
-	bls .L224
+	bls .L218
 	mov 12,d0
-	jmp .L283
-.L224:
+	jmp .L277
+.L218:
 	cmp 0,d3
-	bne .L223
+	bne .L217
 	mov (_precap+12),d0
 	cmp d3,d0
-	beq .L223
+	beq .L217
 	cmp d3,a0
-	bne .L287
-.L225:
+	bne .L281
+.L219:
 	mov 13,d0
-.L283:
+.L277:
 	movbu d0,(58,sp)
-.L223:
+.L217:
 	movbu (58,sp),d0
 	call _precap_call_done.isra.0,[],0
-.L207:
+.L201:
 	mov (_precap+24),d0
 	add -1,d0
 	mov d0,(_precap+24)
-	jmp .L179
-.L287:
+	jmp .L173
+.L281:
 	movbu (59,sp),d0
 	cmp 2,d0
-	bne .L223
-	jmp .L225
-.L179:
+	bne .L217
+	jmp .L219
+.L173:
 	mov d2,d0
 	ret [d2,d3,a2,a3],76
 	.size	_precap_frame_done, .-_precap_frame_done
@@ -1086,11 +1064,11 @@ _precap_take_fail:
 	movbu d0,(44,sp)
 	mov (32848),d0
 	cmp 0,d0
-	beq .L289
+	beq .L283
 	mov a3,d0
 	call _fw_orig_seq_take_fail,[],0
-	jmp .L288
-.L289:
+	jmp .L282
+.L283:
 	mov (_precap+24),d0
 	inc d0
 	mov d0,(_precap+24)
@@ -1106,7 +1084,7 @@ _precap_take_fail:
 	mov (_precap+24),d0
 	add -1,d0
 	mov d0,(_precap+24)
-.L288:
+.L282:
 	ret [a3],52
 	.size	_precap_take_fail, .-_precap_take_fail
 	.global _precap_take_end
@@ -1117,11 +1095,11 @@ _precap_take_end:
 	mov d0,d2
 	mov (32848),d0
 	cmp 0,d0
-	beq .L293
+	beq .L287
 	mov d2,d0
 	call _fw_orig_seq_take_end,[],0
-	jmp .L292
-.L293:
+	jmp .L286
+.L287:
 	mov (_precap+24),d0
 	inc d0
 	mov d0,(_precap+24)
@@ -1132,38 +1110,38 @@ _precap_take_end:
 	call _precap_seq_ok,[],0
 	extbu d0
 	cmp 0,d0
-	beq .L295
+	beq .L289
 	mov (_precap+28),d0
 	cmp 0,d0
-	bne .L295
+	bne .L289
 	mov (_precap+36),d0
 	cmp 0,d0
-	bne .L295
+	bne .L289
 	mov (_precap+32),d0
 	cmp 0,d0
-	beq .L295
+	beq .L289
 	mov (_precap+12),d0
 	cmp 0,d0
-	bne .L295
+	bne .L289
 	cmp 1,d3
-	bne .L295
+	bne .L289
 	mov d2,a0
 	mov (404,a0),d0
 	btst 65536,d0
-	bne .L295
+	bne .L289
 	mov (1633568028),d0
 	btst 256,d0
-	bne .L295
+	bne .L289
 	mov d2,d0
 	call _fw_seq_end_paint_black,[],0
-.L295:
+.L289:
 	mov (_precap+20),d0
 	inc d0
 	mov d0,(_precap+20)
 	mov (_precap+24),d0
 	add -1,d0
 	mov d0,(_precap+24)
-.L292:
+.L286:
 	ret [d2,d3],20
 	.size	_precap_take_end, .-_precap_take_end
 	.global _precap_main
@@ -1175,324 +1153,325 @@ _precap_main:
 	mov _precap,a2
 	mov 1073741823,d0
 	sub d1,d0
-	mov d0,(72,a2)
+	mov d0,(64,a2)
 	movhu (1636057778),d0
 	extbu d0
-	mov d0,(76,a2)
+	mov d0,(68,a2)
 	mov 1,d0
-	movbu d0,(116,a2)
-.L397:
+	movbu d0,(108,a2)
+.L395:
 	mov (-1735393164),d0
 	mov 1073741823,d1
 	sub d0,d1
-	mov (72,a2),d0
+	mov (64,a2),d0
 	mov d1,d2
 	sub d0,d2
 	asl2 d2
 	lsr 2,d2
-	mov (68,a2),d0
+	mov (60,a2),d0
 	add d2,d0
-	mov d1,(72,a2)
+	mov d1,(64,a2)
 	mov 1000,d1
 	clr d2
 	mov d2,mdr
 	divu d1,d0
 	mov mdr,d1
-	mov (64,a2),a3
+	mov (56,a2),a3
 	add d0,a3
-	mov a3,(64,a2)
-	mov d1,(68,a2)
+	mov a3,(56,a2)
+	mov d1,(60,a2)
 	mov 61729,d0
 	call _precap_prop,[],0
 	mov d0,(4,a2)
-	movhu (1635973700),d3
-	movhu (-1581154260),d0
-	movhu d0,(18,sp)
+	movhu (1635973700),d0
+	movhu (-1581154260),d3
+	movhu d3,(18,sp)
 	movbu (-1581154256),d1
 	movbu d1,(28,sp)
 	mov (-1581155228),d2
 	mov d2,(32,sp)
-	mov (-1581155224),a0
-	mov a0,(36,sp)
-	movhu (1635973700),d1
-	movhu (-1581154260),d0
-	movbu (-1581154256),d2
-	mov d2,mdr
+	mov (-1581155224),d3
+	mov d3,(36,sp)
+	movhu (1635973700),d2
+	movhu (-1581154260),d1
+	movbu (-1581154256),d3
+	mov d3,mdr
 	mov (-1581155228),a0
 	mov (-1581155224),a1
-	exthu d1
-	exthu d3
-	cmp d3,d1
-	bne .L304
+	exthu d2
 	exthu d0
-	movhu (18,sp),d2
-	cmp d2,d0
-	bne .L304
-	mov mdr,d2
-	extbu d2
+	cmp d0,d2
+	bne .L298
+	exthu d1
+	movhu (18,sp),d3
+	cmp d3,d1
+	bne .L298
+	mov mdr,d0
+	extbu d0
 	movbu (28,sp),d3
-	cmp d3,d2
-	bne .L304
+	cmp d3,d0
+	bne .L298
 	mov (32,sp),d3
 	cmp d3,a0
-	bne .L304
+	bne .L298
 	mov (36,sp),d3
 	cmp d3,a1
-	bne .L304
-	mov d1,(80,a2)
-	mov d0,(84,a2)
-	mov d2,(88,a2)
-	mov a0,(92,a2)
-	mov a1,(96,a2)
-.L304:
-	mov (112,a2),d0
+	bne .L298
+	mov d2,(72,a2)
+	mov d1,(76,a2)
+	mov d0,(80,a2)
+	mov a0,(84,a2)
+	mov a1,(88,a2)
+.L298:
+	mov (104,a2),d0
 	cmp 3,d0
-	bne .L305
+	bne .L299
 	call _precap_real_full,[],0
 	mov d0,d1
 	extbu d1
-	movbu (120,a2),d2
+	movbu (112,a2),d2
 	cmp d2,d1
-	beq .L305
-	movbu d0,(120,a2)
+	beq .L299
+	movbu d0,(112,a2)
 	cmp 0,d1
-	beq .L305
-	mov (144,a2),d0
+	beq .L299
+	mov (136,a2),d0
 	inc d0
-	mov d0,(144,a2)
+	mov d0,(136,a2)
 	cmp 1,d0
-	bne .L305
+	bne .L299
 	movbu (1,a2),d0
 	cmp 0,d0
-	beq .L305
+	beq .L299
 	mov (1633569040),d2
 	mov d2,d0
 	call _precap_seq_ok,[],0
 	extbu d0
 	cmp 0,d0
-	beq .L306
+	beq .L300
 	mov d2,a0
 	mov (404,a0),d0
 	btst 32768,d0
-	bne .L305
-.L306:
+	bne .L299
+.L300:
 	mov 1,d0
 	movbu d0,(2,a2)
-.L305:
+.L299:
 	movhu (1636057778),d0
 	movhu (1636057776),d1
-	mov (76,a2),a1
+	mov (68,a2),a1
 	mov d0,d2
 	sub a1,d2
 	extbu d2
 	sub d1,d0
 	extbu d0
 	cmp d0,d2
-	bls .L324
+	bls .L318
 	extbu d1
-	mov d1,(76,a2)
+	mov d1,(68,a2)
 	mov d0,d2
-	jmp .L324
-.L325:
-	mov (76,a2),a1
+	jmp .L318
+.L319:
+	mov (68,a2),a1
 	add 818028891,a1
 	add a1,a1
 	movbu (a1),d0
 	cmp 64,d0
-	beq .L560
-.L308:
+	beq .L570
+.L302:
 	add -1,d2
-	mov (76,a2),d0
+	mov (68,a2),d0
 	inc d0
 	extbu d0
-	mov d0,(76,a2)
-.L324:
+	mov d0,(68,a2)
+.L318:
 	cmp 0,d2
-	bne .L325
-	jmp .L561
-.L560:
+	bne .L319
+	jmp .L571
+.L570:
 	movbu (1,a1),d1
 	movbu d1,(28,sp)
 	movbu (28,sp),d1
 	clr d0
-	movbu d0,(102,a2)
-	movbu (100,a2),d0
+	movbu d0,(94,a2)
+	movbu (92,a2),d0
 	cmp 0,d0
-	beq .L309
+	beq .L303
 	mov (40,a2),a1
-	mov (108,a2),d0
+	mov (100,a2),d0
 	cmp d0,a1
-	beq .L312
+	beq .L306
 	cmp 30,d1
-	bhi .L311
+	bhi .L305
 	mov 2131521536,d0
 	lsr d1,d0
 	btst 1,d0
-	bne .L312
-.L311:
+	bne .L306
+.L305:
 	cmp 11,d1
-	bls .L313
+	bls .L307
 	mov 6,d0
 	mov d1,(20,sp)
 	call _precap_failsafe,[],0
 	mov (20,sp),d1
-	jmp .L314
-.L309:
+	jmp .L308
+.L303:
 	cmp 28,d1
-	beq .L315
-.L314:
+	beq .L309
+.L308:
 	cmp 14,d1
-	beq .L316
+	beq .L310
 	cmp 24,d1
-	bne .L317
-.L316:
-	movbu (100,a2),d3
-	cmp 0,d3
-	bne .L315
-	movbu (1,a2),d0
+	bne .L311
+.L310:
+	movbu (92,a2),d0
+	cmp 0,d0
+	bne .L309
+	movbu (1,a2),d3
 	mov (40,a2),a1
-	movhu d3,(_precap+102)
-	movhu d3,(_precap+104)
-	movhu d3,(_precap+106)
-	mov 1,d3
-	movbu d3,(100,a2)
-	movbu d0,(101,a2)
-	mov a1,(108,a2)
+	movhu d0,(_precap+94)
+	movhu d0,(_precap+96)
+	movhu d0,(_precap+98)
+	mov 1,d0
+	movbu d0,(92,a2)
+	movbu d3,(93,a2)
+	mov a1,(100,a2)
+	mov d3,d0
 	extbu d0
 	cmp 0,d0
-	bne .L315
+	bne .L309
 	mov d0,(36,a2)
 	mov d0,(32,a2)
 	mov d0,(28,a2)
-	jmp .L315
-.L317:
+	jmp .L309
+.L311:
 	cmp 19,d1
-	beq .L313
+	beq .L307
 	cmp 11,d1
-	bhi .L315
+	bhi .L309
+.L307:
+	movbu (92,a2),d0
+	cmp 0,d0
+	beq .L309
+	clr d0
+	movbu d0,(92,a2)
+	movbu (93,a2),d0
+	cmp 0,d0
+	beq .L309
+	mov 1,d3
+	movbu d3,(144,a2)
+	mov a3,(148,a2)
+.L309:
+	mov 1,d0
+	cmp 5,d1
+	beq .L312
+	clr d0
+.L312:
+	movbu d0,(109,a2)
+	cmp 5,d1
+	bne .L313
+	mov a3,(120,a2)
 .L313:
-	movbu (100,a2),d0
-	cmp 0,d0
-	beq .L315
-	clr d0
-	movbu d0,(100,a2)
-	movbu (101,a2),d0
-	cmp 0,d0
-	beq .L315
-	mov 1,d0
-	movbu d0,(152,a2)
-	mov a3,(156,a2)
-.L315:
-	mov 1,d0
-	cmp 5,d1
-	beq .L318
-	clr d0
-.L318:
-	movbu d0,(117,a2)
-	cmp 5,d1
-	bne .L319
-	mov a3,(128,a2)
-.L319:
-	mov (112,a2),d0
+	mov (104,a2),d0
 	cmp 3,d0
-	bne .L308
+	bne .L302
 	cmp 24,d1
-	bne .L320
+	bne .L314
 	mov 1,d0
-	movbu d0,(118,a2)
-	jmp .L308
-.L320:
+	movbu d0,(110,a2)
+	jmp .L302
+.L314:
 	cmp 30,d1
-	bne .L321
-	mov (144,a2),d0
+	bne .L315
+	mov (136,a2),d0
 	cmp 0,d0
-	beq .L322
+	beq .L316
 	call _precap_real_full,[],0
 	extbu d0
 	cmp 0,d0
-	bne .L322
+	bne .L316
 	mov 4,d0
-	jmp .L540
-.L322:
-	mov a3,(136,a2)
-	mov 1,d0
-	movbu d0,(121,a2)
+	jmp .L550
+.L316:
+	mov a3,(128,a2)
+	mov 1,d1
+	movbu d1,(113,a2)
 	mov 5,d0
-.L540:
-	mov d0,(112,a2)
-	mov a3,(124,a2)
-	jmp .L308
-.L321:
+.L550:
+	mov d0,(104,a2)
+	mov a3,(116,a2)
+	jmp .L302
+.L315:
 	movbu (28,sp),d3
 	cmp 29,d3
-	bhi .L323
+	bhi .L317
 	mov 1040201888,d0
 	lsr d1,d0
 	btst 1,d0
-	bne .L308
-.L323:
+	bne .L302
+.L317:
 	mov 26,d0
 	call _precap_failsafe,[],0
-	jmp .L308
-.L561:
-	movbu (100,a2),d0
+	jmp .L302
+.L571:
+	movbu (92,a2),d0
 	cmp d2,d0
-	beq .L326
-	movbu (102,a2),d0
+	beq .L320
+	movbu (94,a2),d0
 	cmp d2,d0
-	beq .L326
-	movbu (103,a2),d0
+	beq .L320
+	movbu (95,a2),d0
 	cmp d2,d0
-	bne .L326
-	mov (104,a2),d1
+	bne .L320
+	mov (96,a2),d1
 	mov a3,d0
 	sub d1,d0
 	cmp 1999,d0
-	bls .L326
+	bls .L320
 	movhu (-1581086948),d0
 	cmp d2,d0
-	bne .L326
+	bne .L320
 	mov (40,a2),d1
-	mov (108,a2),d0
+	mov (100,a2),d0
 	cmp d0,d1
-	beq .L326
-	mov 1,d0
-	movbu d0,(103,a2)
+	beq .L320
+	mov 1,d3
+	movbu d3,(95,a2)
 	mov 5,d0
 	call _precap_failsafe,[],0
-.L326:
+.L320:
 	mov (1633569040),a1
 	mov (1633552292),d3
 	mov (16,a2),d0
 	cmp 2,d0
-	bne .L400
+	bne .L398
 	mov 5000,a0
 	mov a0,(28,sp)
-	jmp .L327
-.L400:
+	jmp .L321
+.L398:
 	mov 30000,d1
 	mov d1,(28,sp)
-.L327:
-	movbu (152,a2),d0
+.L321:
+	movbu (144,a2),d0
 	cmp 0,d0
-	beq .L328
-	movbu (100,a2),d0
+	beq .L322
+	movbu (92,a2),d0
 	cmp 0,d0
-	bne .L328
+	bne .L322
 	mov a1,d0
 	mov a1,(24,sp)
 	call _precap_seq_ok,[],0
 	extbu d0
 	mov (24,sp),a1
 	cmp 0,d0
-	beq .L401
+	beq .L399
 	movhu (400,a1),d1
-	jmp .L329
-.L401:
+	jmp .L323
+.L399:
 	mov -1,d1
-.L329:
+.L323:
 	mov 1636069800,a1
-.L330:
+.L324:
 	movhu (a1),d0
 	not d0
 	inc d0
@@ -1500,73 +1479,73 @@ _precap_main:
 	add d0,d2
 	add 20,a1
 	cmp 1636070380,a1
-	bne .L330
+	bne .L324
 	mov d1,(20,sp)
 	call _precap_pools_full,[],0
 	extbu d0
 	mov (20,sp),d1
 	cmp 0,d0
-	beq .L331
+	beq .L325
 	cmp 0,d2
-	bne .L331
+	bne .L325
 	mov (12,a2),d0
 	or d3,d0
 	or d1,d0
 	cmp d2,d0
-	bne .L331
-	movbu d2,(152,a2)
-	jmp .L328
-.L331:
-	mov (156,a2),d1
+	bne .L325
+	movbu d2,(144,a2)
+	jmp .L322
+.L325:
+	mov (148,a2),d1
 	mov a3,d0
 	sub d1,d0
 	mov (28,sp),a0
 	cmp a0,d0
-	bcs .L328
+	bcs .L322
 	clr d0
-	movbu d0,(152,a2)
+	movbu d0,(144,a2)
 	mov (12,a2),d0
 	cmp 0,d0
-	beq .L332
+	beq .L326
 	mov 13,d0
-	jmp .L541
-.L332:
+	jmp .L551
+.L326:
 	cmp d0,d2
-	beq .L333
+	beq .L327
 	mov 14,d0
-	jmp .L541
-.L333:
+	jmp .L551
+.L327:
 	call _precap_pools_full,[],0
 	extbu d0
 	cmp 0,d0
-	bne .L334
+	bne .L328
 	mov 4,d0
-	jmp .L541
-.L334:
-	cmp 0,d3
-	beq .L335
-	mov 15,d0
-	jmp .L541
-.L335:
-	mov 17,d0
-.L541:
-	call _precap_failsafe,[],0
+	jmp .L551
 .L328:
-	movbu (56,a2),d0
+	cmp 0,d3
+	beq .L329
+	mov 15,d0
+	jmp .L551
+.L329:
+	mov 17,d0
+.L551:
+	call _precap_failsafe,[],0
+.L322:
+	movbu (52,a2),d0
 	cmp 0,d0
-	beq .L336
+	beq .L330
 	mov _precap_slots,a0
-	mov _precap+164,d2
-	mov _precap_slots+36,d1
-.L338:
+	mov _precap+156,d2
+	mov _precap_slots+36,d3
+.L332:
 	mov (a0),a1
-	mov (a1),d3
+	mov (a1),d1
 	mov d2,a1
 	mov (a1),d0
 	cmp 0,d0
-	beq .L337
-	cmp d0,d3
-	beq .L337
+	beq .L331
+	cmp d0,d1
+	beq .L331
 	mov 8,d0
 	mov d1,(20,sp)
 	mov a0,(24,sp)
@@ -1574,373 +1553,380 @@ _precap_main:
 	mov (24,sp),a0
 	mov (4,a0),d0
 	mov (20,sp),d1
-	cmp d0,d3
-	bne .L337
+	cmp d0,d1
+	bne .L331
 	clr d0
 	mov d2,a1
 	mov d0,(a1)
-.L337:
+.L331:
 	add 12,a0
 	add 4,d2
-	cmp a0,d1
-	bne .L338
-.L336:
+	cmp a0,d3
+	bne .L332
+.L330:
 	mov (8,a2),d0
 	cmp 0,d0
-	beq .L339
-	movbu (57,a2),d0
+	beq .L333
+	movbu (53,a2),d0
 	cmp 0,d0
-	bne .L339
+	bne .L333
 	mov (8,a2),d0
 	call _precap_failsafe,[],0
-.L339:
-	movbu (121,a2),d0
+.L333:
+	movbu (113,a2),d0
 	cmp 0,d0
-	beq .L340
-	mov (84,a2),d1
-	mov (80,a2),d0
+	beq .L334
+	mov (76,a2),d1
+	mov (72,a2),d0
 	cmp d0,d1
-	bne .L341
+	bne .L335
 	clr d0
-	movbu d0,(121,a2)
+	movbu d0,(113,a2)
+	jmp .L334
+.L335:
+	mov (128,a2),d1
+	mov a3,d0
+	sub d1,d0
+	cmp 200,d0
+	bls .L334
+	clr d0
+	movbu d0,(113,a2)
+	mov 24,d0
+	call _precap_failsafe,[],0
+.L334:
+	mov (104,a2),d0
+	cmp 3,d0
+	bne .L336
+	mov (84,a2),d0
+	mov (88,a2),d1
+	cmp d1,d0
+	bcc .L552
+	add 60,d0
+.L552:
+	sub d1,d0
+	cmp 5,d0
+	bhi .L339
+	mov a3,(132,a2)
 	jmp .L340
+.L339:
+	cmp 47,d0
+	bls .L341
+	mov 27,d0
+	jmp .L553
 .L341:
-	mov (136,a2),d1
+	mov (132,a2),d1
 	mov a3,d0
 	sub d1,d0
 	cmp 200,d0
 	bls .L340
-	clr d0
-	movbu d0,(121,a2)
-	mov 24,d0
-	call _precap_failsafe,[],0
-.L340:
-	mov (112,a2),d0
-	cmp 3,d0
-	bne .L342
-	mov (92,a2),d0
-	mov (96,a2),d1
-	cmp d1,d0
-	bcc .L542
-	add 60,d0
-.L542:
-	sub d1,d0
-	cmp 5,d0
-	bhi .L345
-	mov a3,(140,a2)
-	jmp .L346
-.L345:
-	cmp 47,d0
-	bls .L347
-	mov 27,d0
-	jmp .L543
-.L347:
-	mov (140,a2),d1
-	mov a3,d0
-	sub d1,d0
-	cmp 200,d0
-	bls .L346
 	mov 28,d0
-.L543:
+.L553:
 	call _precap_failsafe,[],0
-.L342:
-	mov (112,a2),d0
+.L336:
+	mov (104,a2),d0
 	cmp 2,d0
-	beq .L348
-	bhi .L349
-	mov (88,a2),d1
+	beq .L342
+	bhi .L343
+	mov (80,a2),d1
 	cmp 0,d0
-	bne .L537
-	jmp .L562
-.L349:
+	bne .L547
+	jmp .L572
+.L343:
 	cmp 4,d0
-	beq .L352
+	beq .L346
 	cmp 5,d0
-	beq .L353
+	beq .L347
 	cmp 3,d0
-	bne .L354
-	jmp .L346
-.L562:
-	movbu (116,a2),d0
+	bne .L348
+	jmp .L340
+.L572:
+	movbu (108,a2),d0
 	cmp 0,d0
-	beq .L355
+	beq .L349
 	btst 2,d1
-	beq .L354
+	beq .L348
 	call _precap_real_full,[],0
 	mov d0,d1
 	extbu d1
 	cmp 0,d1
-	bne .L354
-	jmp .L549
-.L355:
+	bne .L348
+	jmp .L559
+.L349:
 	btst 2,d1
-	bne .L354
+	bne .L348
 	call _precap_real_full,[],0
 	extbu d0
 	cmp 0,d0
-	bne .L354
-	mov (84,a2),d0
+	bne .L348
+	mov (76,a2),d0
 	btst 1,d0
-	beq .L354
+	beq .L348
 	call _precap_gate,[],0
 	mov d0,d2
 	call _precap_ready,[],0
 	extbu d0
 	cmp 0,d0
-	beq .L356
+	beq .L350
 	cmp 0,d2
-	beq .L357
-.L356:
+	beq .L351
+.L350:
 	mov 1,d0
-.L549:
-	movbu d0,(116,a2)
-	jmp .L354
-.L357:
-	movhu d2,(118,a2)
-	mov d2,(144,a2)
+.L559:
+	movbu d0,(108,a2)
+	jmp .L348
+.L351:
+	movhu d2,(110,a2)
+	mov d2,(136,a2)
 	mov 1,d0
-	jmp .L553
-.L537:
+	jmp .L563
+.L547:
 	btst 2,d1
-	bne .L556
+	bne .L567
 	call _precap_real_full,[],0
 	extbu d0
 	cmp 0,d0
-	beq .L359
+	beq .L353
 	mov 2,d0
-	jmp .L553
-.L359:
+	jmp .L563
+.L353:
 	call _precap_gate,[],0
 	mov d0,d2
 	call _precap_ready,[],0
 	extbu d0
 	cmp 0,d0
-	beq .L556
+	beq .L567
 	cmp 0,d2
-	bne .L556
-	movbu (117,a2),d0
+	bne .L567
+	movbu (109,a2),d0
 	cmp d2,d0
-	beq .L354
-	mov (128,a2),d1
+	beq .L348
+	mov (120,a2),d1
 	mov a3,d0
 	sub d1,d0
 	cmp 299,d0
-	bls .L354
+	bls .L348
 	movhu (1636057244),d0
 	cmp 5,d0
-	bne .L354
+	bne .L348
 	mov (12,a2),d2
 	cmp 0,d2
-	beq .L362
+	beq .L356
 	mov 21,d0
-	jmp .L548
-.L362:
+	jmp .L558
+.L356:
 	mov d2,(16,a2)
 	mov d2,(36,a2)
 	mov d2,(32,a2)
 	mov d2,(28,a2)
 	movbu d2,(2,a2)
 	mov (20,a2),d0
-	mov d0,(148,a2)
+	mov d0,(140,a2)
 	mov 1,d0
 	movbu d0,(1,a2)
 	mov d2,d0
 	call _precap_inject,[],0
 	cmp d2,d0
-	beq .L363
+	beq .L357
 	movbu d2,(1,a2)
 	cmp 1,d0
-	bne .L354
+	bne .L348
 	mov 20,d0
-	jmp .L548
-.L363:
+	jmp .L558
+.L357:
+	mov a3,(124,a2)
 	mov a3,(132,a2)
-	mov a3,(140,a2)
-	movbu d0,(120,a2)
+	movbu d0,(112,a2)
 	mov 3,d0
-	jmp .L553
-.L348:
-	mov (88,a2),d0
+	jmp .L563
+.L342:
+	mov (80,a2),d0
 	btst 2,d0
-	beq .L354
+	beq .L348
 	call _precap_real_full,[],0
 	extbu d0
 	cmp 0,d0
-	bne .L354
-	jmp .L557
-.L346:
-	movbu (118,a2),d0
+	bne .L348
+	jmp .L568
+.L340:
+	movbu (110,a2),d0
 	cmp 0,d0
-	bne .L364
-	mov (132,a2),d1
+	bne .L358
+	mov (124,a2),d1
 	mov a3,d0
 	sub d1,d0
 	cmp 1000,d0
-	bls .L364
+	bls .L358
 	mov 22,d0
-	jmp .L548
-.L364:
-	mov (88,a2),d0
+	jmp .L558
+.L358:
+	mov (80,a2),d0
 	btst 2,d0
-	beq .L354
+	beq .L348
 	call _precap_real_full,[],0
 	extbu d0
 	cmp 0,d0
-	bne .L354
-	mov (84,a2),d0
+	bne .L348
+	mov (76,a2),d0
 	btst 1,d0
-	bne .L555
+	bne .L566
 	mov 1,d0
 	call _precap_inject,[],0
 	cmp 0,d0
-	beq .L558
+	bne .L360
+	mov 1,d1
+	movbu d1,(111,a2)
+	mov a3,(128,a2)
+	movbu d1,(113,a2)
+	jmp .L566
+.L360:
 	cmp 1,d0
-	bne .L354
+	bne .L348
 	mov 23,d0
-.L548:
+.L558:
 	call _precap_failsafe,[],0
-	jmp .L354
-.L353:
-	mov (84,a2),d0
+	jmp .L348
+.L347:
+	mov (76,a2),d0
 	btst 1,d0
-	bne .L555
-	movbu (119,a2),d0
+	bne .L566
+	movbu (111,a2),d0
 	cmp 0,d0
-	bne .L555
+	bne .L566
 	call _precap_real_full,[],0
 	mov d0,d2
 	extbu d2
 	cmp 0,d2
-	bne .L550
+	bne .L560
 	mov 1,d0
 	call _precap_inject,[],0
 	cmp d2,d0
-	bne .L370
-.L558:
-	mov 1,d0
-	movbu d0,(119,a2)
-	mov a3,(136,a2)
-	movbu d0,(121,a2)
-.L555:
+	bne .L364
+	mov 1,d2
+	movbu d2,(111,a2)
+	mov a3,(128,a2)
+	movbu d2,(113,a2)
+.L566:
 	mov 4,d0
-.L553:
-	mov d0,(112,a2)
-.L550:
-	mov a3,(124,a2)
-	jmp .L354
-.L370:
-	mov (124,a2),d1
+.L563:
+	mov d0,(104,a2)
+.L560:
+	mov a3,(116,a2)
+	jmp .L348
+.L364:
+	mov (116,a2),d1
 	mov a3,d0
 	sub d1,d0
 	cmp 2000,d0
-	bls .L354
-	jmp .L551
-.L352:
-	movbu (100,a2),d0
+	bls .L348
+	jmp .L561
+.L346:
+	movbu (92,a2),d0
 	cmp 0,d0
-	bne .L402
+	bne .L400
 	mov 1,d2
 	movhu (1636057244),d1
 	cmp 11,d1
-	bls .L371
-.L402:
+	bls .L365
+.L400:
 	clr d2
-.L371:
+.L365:
 	movbu (1,a2),d0
 	cmp 0,d0
-	beq .L373
-	movbu (56,a2),d0
+	beq .L367
+	movbu (52,a2),d0
 	cmp 0,d0
-	beq .L373
+	beq .L367
 	mov (20,a2),d1
-	mov (148,a2),d0
+	mov (140,a2),d0
 	cmp 0,d2
-	beq .L374
+	beq .L368
 	cmp d0,d1
-.L545:
-	bne .L556
-.L374:
-	mov (124,a2),d1
+.L555:
+	bne .L567
+.L368:
+	mov (116,a2),d1
 	mov a3,d0
 	sub d1,d0
 	cmp 2000,d0
-	bls .L354
+	bls .L348
 	cmp 0,d2
-	beq .L375
-.L556:
+	beq .L369
+.L567:
 	clr d0
-.L557:
-	mov d0,(112,a2)
-	jmp .L546
-.L375:
+.L568:
+	mov d0,(104,a2)
+	jmp .L556
+.L369:
 	mov 25,d0
 	call _precap_failsafe,[],0
-.L551:
-	mov d2,(112,a2)
-.L546:
-	mov a3,(124,a2)
+.L561:
+	mov d2,(104,a2)
+.L556:
+	mov a3,(116,a2)
 	call _precap_enter.part.0,[],0
-.L354:
-	mov 3,d0
+.L348:
+	mov 4,d0
 	call _precap_gate_n,[],0
 	mov d0,d2
-	mov (48,a2),d1
-	mov (60,a2),d0
-	cmp d0,d1
-	beq .L376
-	movbu (56,a2),d0
+	mov 1,d0
+	cmp 0,d2
+	beq .L370
+	clr d0
+.L370:
+	movbu d0,(44,a2)
+	cmp 0,d2
+	beq .L371
+	movbu (53,a2),d0
 	cmp 0,d0
-	bne .L376
-	mov (112,a2),d0
+	beq .L371
+	movbu (52,a2),d0
 	cmp 0,d0
-	bne .L376
-	mov (48,a2),d1
-	mov d1,(60,a2)
-	movbu d0,(57,a2)
+	bne .L371
+	mov (104,a2),d0
+	cmp 0,d0
+	bne .L371
+	movbu d0,(53,a2)
 	mov d0,(8,a2)
-.L376:
+.L371:
 	mov (12,a2),d0
 	cmp 0,d0
-	bne .L377
+	bne .L372
 	movbu (1,a2),d0
 	cmp 0,d0
-	bne .L377
+	bne .L372
 	mov (24,a2),d0
 	cmp 0,d0
-	bne .L377
-	mov (112,a2),d0
+	bne .L372
+	mov (104,a2),d0
 	cmp 2,d0
-	bhi .L377
+	bhi .L372
 	movhu (1636057244),d0
 	cmp 0,d0
-	bne .L377
+	bne .L372
 	movhu (1633568048),d0
 	cmp 0,d0
-	bne .L377
+	bne .L372
 	mov (1633552292),d3
 	cmp d0,d3
-	bne .L377
-	movbu (56,a2),d0
+	bne .L372
+	movbu (52,a2),d0
 	cmp d3,d0
-	movbu (44,a2),d0
-	beq .L378
-	cmp d3,d0
-	beq .L379
+	beq .L373
 	cmp d3,d2
-	bne .L379
-	movbu (57,a2),d0
+	bne .L374
+	movbu (53,a2),d0
 	cmp d2,d0
-	beq .L377
-.L379:
+	beq .L372
+.L374:
 	clr d0
 	movbu d0,(a2)
-	mov _precap+164,d2
+	mov _precap+156,d2
 	mov _precap_slots,a1
-.L383:
+.L378:
 	mov d2,a0
 	mov (a0),d1
 	cmp 0,d1
-	beq .L403
+	beq .L401
 	mov (4,a1),d0
 	mov d0,(12,sp)
 	mov d3,d0
@@ -1948,13 +1934,13 @@ _precap_main:
 	call _precap_slot_swap,[],0
 	mov (24,sp),a1
 	cmp 0,d0
-	bne .L380
+	bne .L375
 	mov d2,a0
 	mov d0,(a0)
-	jmp .L380
-.L403:
+	jmp .L375
+.L401:
 	mov d1,d0
-.L380:
+.L375:
 	mov d3,d1
 	asl2 d1
 	mov sp,a0
@@ -1965,9 +1951,9 @@ _precap_main:
 	add 4,d2
 	add 12,a1
 	cmp 3,d3
-	bne .L383
+	bne .L378
 	clr d0
-	movbu d0,(56,a2)
+	movbu d0,(52,a2)
 	clr d0
 	mov d0,(_precap_plan)
 	call _fw_rec_plan,[],0
@@ -1976,56 +1962,54 @@ _precap_main:
 	or d1,d0
 	mov (48,sp),d1
 	or d1,d0
-	beq .L377
+	beq .L372
 	mov 8,d0
-	jmp .L554
-.L378:
-	cmp 0,d0
-	beq .L377
+	jmp .L564
+.L373:
 	cmp 0,d2
-	bne .L377
-	movbu (57,a2),d0
+	bne .L372
+	movbu (53,a2),d0
 	cmp d2,d0
-	bne .L377
+	bne .L372
 	mov (1633569040),d3
 	mov 4,d1
 	mov d3,d0
 	call _fovea_dram_ptr,[],0
 	extbu d0
 	cmp d2,d0
-	beq .L385
+	beq .L380
 	mov d3,a1
 	mov (a1),d2
-.L385:
+.L380:
 	mov (1622452000),d3
 	mov (1622452044),d1
 	mov (1622452880),a1
 	movbu (-1581154236),d0
 	btst 8,d0
-	beq .L377
+	beq .L372
 	cmp 1622448528,d2
-	bne .L377
+	bne .L372
 	mov 1,d0
 	cmp 1618878595,d1
-	beq .L388
+	beq .L383
 	clr d0
-.L388:
+.L383:
 	mov 1,d1
 	cmp 1618877616,d3
-	beq .L389
+	beq .L384
 	clr d1
-.L389:
+.L384:
 	and d1,d0
 	btst 1,d0
-	beq .L394
+	beq .L389
 	cmp 1618895980,a1
-	beq .L386
-.L394:
+	beq .L381
+.L389:
 	mov 19,d0
-.L554:
+.L564:
 	call _precap_failsafe,[],0
-	jmp .L377
-.L386:
+	jmp .L372
+.L381:
 	mov 1,d2
 	mov d2,(_precap_plan)
 	call _fw_rec_plan,[],0
@@ -2035,190 +2019,164 @@ _precap_main:
 	mov d2,d0
 	call _precap_slot_replace,[],0
 	cmp 0,d0
-	bne .L538
+	bne .L548
 	mov 2,d0
 	call _precap_slot_replace,[],0
 	cmp 0,d0
-	beq .L563
-.L538:
-	movbu d2,(56,a2)
-	jmp .L394
-.L563:
+	beq .L573
+.L548:
+	movbu d2,(52,a2)
+	jmp .L389
+.L573:
 	call _precap_slot_replace,[],0
-	movbu d2,(56,a2)
+	movbu d2,(52,a2)
 	cmp 0,d0
-	bne .L394
-.L377:
-	mov (184,a2),d1
+	bne .L389
+.L372:
+	movbu (53,a2),d0
+	cmp 0,d0
+	bne .L390
+	movbu (44,a2),d0
+	cmp 0,d0
+	beq .L390
+	mov (80,a2),d0
+	btst 2,d0
+	beq .L391
+	call _precap_real_full,[],0
+	extbu d0
+	cmp 0,d0
+	bne .L391
+.L390:
+	clr d0
+	jmp .L565
+.L391:
+	movbu (184,a2),d0
+	cmp 0,d0
+	bne .L392
+	call _precap_ready,[],0
+	extbu d0
+	cmp 0,d0
+	beq .L392
+	call _precap_gate,[],0
+	cmp 0,d0
+	bne .L392
+	mov 1,d0
+.L565:
+	movbu d0,(184,a2)
+.L392:
+	mov (176,a2),d1
 	mov a3,d0
 	sub d1,d0
-	cmp 99,d0
-	bls .L395
-	mov a3,(184,a2)
+	cmp 29,d0
+	bls .L393
+	mov a3,(176,a2)
 	mov (1633584060),d2
 	mov (_pc_sign_panel),d0
 	cmp 0,d0
-	beq .L395
+	beq .L393
 	mov 4,d1
 	mov d2,d0
 	call _fovea_dram_ptr,[],0
 	extbu d0
 	cmp 0,d0
-	beq .L395
+	beq .L393
 	mov d2,a0
 	mov (412,a0),d1
 	mov (_pc_sign_panel),d0
 	cmp d0,d1
-	bne .L395
-	mov (176,a2),d2
-	call _pc_image,[],0
-	cmp d0,d2
-	beq .L395
-	movbu (180,a2),d0
+	bne .L393
+	mov (168,a2),d1
+	movbu (184,a2),d0
+	cmp d0,d1
+	beq .L393
+	movbu (172,a2),d0
 	cmp 0,d0
-	beq .L396
-	mov (188,a2),d1
+	beq .L394
+	mov (180,a2),d1
 	mov a3,d0
 	sub d1,d0
 	cmp 1999,d0
-	bls .L395
-.L396:
+	bls .L393
+.L394:
 	mov 1,d0
-	movbu d0,(180,a2)
-	mov a3,(188,a2)
+	movbu d0,(172,a2)
+	mov a3,(180,a2)
 	mov 32328,d0
 	call _fw_post,[],0
 	cmp 0,d0
-	bne .L395
-	movbu d0,(180,a2)
-.L395:
+	bne .L393
+	movbu d0,(172,a2)
+.L393:
 	mov 10,d0
 	call _fovea_task_sleep,[],0
-	jmp .L397
-.L373:
+	jmp .L395
+.L367:
 	cmp d0,d2
-	jmp .L545
-.L312:
+	jmp .L555
+.L306:
 	cmp 28,d1
-	bne .L314
+	bne .L308
 	mov 1,d0
-	movhu d0,(102,a2)
-	mov a3,(104,a2)
-	jmp .L315
+	movhu d0,(94,a2)
+	mov a3,(96,a2)
+	jmp .L309
 	.size	_precap_main, .-_precap_main
-	.global _pc_toggle
-	.type	_pc_toggle, @function
-_pc_toggle:
+	.global _pc_notice
+	.type	_pc_notice, @function
+_pc_notice:
 	add -20,sp
-	mov (32848),d1
-	cmp 0,d1
-	bne .L564
-	movbu (_precap+44),d0
-	cmp d1,d0
-	beq .L566
 	mov (_precap+48),d0
-	inc d0
-	mov d0,(_precap+48)
-	movbu d1,(_precap+44)
-	jmp .L564
-.L566:
-	mov (_precap+52),d0
 	cmp 0,d0
-	bgt .L567
+	bgt .L574
+	mov (_precap+152),d0
+	cmp 0,d0
+	bne .L574
+	mov (32848),d0
+	cmp 0,d0
+	bne .L574
+	mov 4,d0
+	call _precap_gate_n,[],0
+	cmp 0,d0
+	bne .L574
 	mov 4096,d0
 	call _fw_malloc,[],0
 	cmp 0,a0
-	beq .L568
+	beq .L576
 	mov 60,d0
 	mov d0,(12,sp)
 	mov 4096,d1
 	mov a0,d0
 	mov a0,(16,sp)
 	call _fw_precap_task,[],0
-	mov d0,(_precap+52)
+	mov d0,(_precap+48)
 	cmp 0,d0
-	bgt .L567
+	bgt .L574
 	mov (16,sp),d0
 	call _fw_free,[],0
-.L568:
+.L576:
 	mov 29,d0
-	mov d0,(_precap+160)
-	jmp .L564
-.L567:
-	clr d0
-	mov d0,(_precap+160)
-	mov 1,d0
-	movbu d0,(_precap+44)
-.L564:
+	mov d0,(_precap+152)
+.L574:
 	ret [],20
-	.size	_pc_toggle, .-_pc_toggle
+	.size	_pc_notice, .-_pc_notice
 	.global _pc_sign
 	.type	_pc_sign, @function
 _pc_sign:
-	movm [d2,d3,a2],(sp)
-	add -12,sp
-	mov d0,a2
-	mov d1,d3
-	mov (_precap+160),d2
-	call _pc_image,[],0
-	clr d1
-	movbu d1,(_precap+180)
-	cmp 0,d3
-	beq .L574
-	mov d0,(_precap+176)
-.L574:
-	mov 40,d1
-	movbu d1,(a2)
-	cmp 3,d0
-	beq .L575
-	movbu (_precap+44),d1
+	movm [d2],(sp)
+	mov d0,d1
+	movbu (_precap+184),d0
+	clr d2
+	movbu d2,(_precap+172)
 	cmp 0,d1
-	bne .L576
-	cmp 29,d2
-	bne .L576
-.L575:
-	mov 69,d1
-	movbu d1,(1,a2)
-	mov 10,d1
-	clr d3
-	mov d3,mdr
-	divu d1,d2
-	mov mdr,d1
-	add 48,d2
-	movbu d2,(2,a2)
-	mov 4,a0
-	add a2,a0
-	add 48,d1
-	jmp .L585
-.L576:
-	mov 79,d1
-	movbu d1,(1,a2)
-	movbu (_precap+44),d1
-	cmp 0,d1
-	beq .L578
-	mov 3,a0
-	add a2,a0
-	mov 110,d1
-	movbu d1,(2,a2)
-	jmp .L577
-.L578:
-	mov 102,d1
-	movbu d1,(2,a2)
-	mov 4,a0
-	add a2,a0
-.L585:
-	movbu d1,(3,a2)
-.L577:
-	mov 41,d1
-	movbu d1,(a0)
-	clr d1
-	movbu d1,(1,a0)
-	ret [d2,d3,a2],24
+	beq .L581
+	mov d0,(_precap+168)
+.L581:
+	retf [d2],4
 	.size	_pc_sign, .-_pc_sign
 	.section	.rodata
 	.align 1
 	.type	_precap_gate_props, @object
-	.size	_precap_gate_props, 48
+	.size	_precap_gate_props, 52
 _precap_gate_props:
 	.hword	-31855
 	.byte	0
@@ -2227,6 +2185,9 @@ _precap_gate_props:
 	.byte	0
 	.byte	2
 	.hword	-3839
+	.byte	0
+	.byte	1
+	.hword	-29279
 	.byte	0
 	.byte	1
 	.hword	-31839

@@ -32,7 +32,7 @@ LENS_FUNC, LENS_ACT = 2395, 86            # no list, table or code of the stock 
 # Button functions of other modules: module, value, action, name of its symbols. A selected module is built before this one and
 # returns <name>_btn (called in the GUI task when the button is pressed; makes its own frame), <name>_label and <name>_help (texts).
 # No list, table or code of the stock firmware uses these values and actions.
-EXTRA_FUNCS = (("feature_osd", 2396, 87, "osd"), ("feature_precap", 2397, 88, "precap"))
+EXTRA_FUNCS = (("feature_osd", 2396, 87, "osd"),)
 SHOT_SIDS = (47, 48, 49, 571, 56, 572)   # not the arrow buttons: they are needed to move about in the menus
 
 RULE_HOOK_SITE = 0x6029E62A  # movhu (a1),d0; cmp d0,d2; bge 0x6029e662; jmp 0x6029e719 (f061a2c235ccea00)

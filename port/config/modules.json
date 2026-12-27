@@ -191,15 +191,15 @@
       "notes": "On and off in live view works on the camera, and the sign was seen there (2026-12-23, DJI 15mm); the rest is emulator-only. Live view, photos and in-camera raw development. On again at every start. A sign in live view and the menu text show when it is off. EXIF and raw files keep the lens's data. In the release since v0.3.0. See port/docs/lens_correction.md."
     },
     "feature_precap": {
-      "title": "Button function Pre-capture: photos from just before the full shutter press",
+      "title": "Drive mode Pro Cap: photos from just before the full shutter press",
       "phase": 3,
       "tier": "feature",
-      "depends_on": ["feature_ir_swap", "feature_lens_corr", "feature_custom_buttons"],
+      "depends_on": ["feature_aspect_pano", "feature_lens_corr", "feature_caduceus"],
       "conflicts": [],
       "sections": [4],
       "estimated_bytes": 16384,
       "status": "partly checked on the camera",
-      "notes": "Saving the early frames and letting them go works on the camera (2026-12-24 and 25, JPEG, S-AF and MF); RAW and the rest are emulator-only. Off at every start; until its button is pressed the shooting code is the original one. Silent sequential H, S-AF or MF, flash and long-exposure noise reduction off. From fovea (MIT). Bursts cannot run in the emulator. In the release since v0.5.0; the arrows as its sign and heart H fps 5 since v0.5.1. See port/docs/precap.md."
+      "notes": "Saving the early frames and letting them go works on the camera (2026-12-24 and 25, JPEG, S-AF and MF); RAW and the rest are emulator-only. Since 0.5.3A it is a drive mode right of H Silent instead of a button function, and its arrows show only while the shutter button is held (emulator-only). Until the drive mode is chosen the shooting code is the original one. S-AF or MF, flash and long-exposure noise reduction off. From fovea (MIT). Bursts cannot run in the emulator. In the release since v0.5.0; the arrows as its sign and heart H fps 5 since v0.5.1. See port/docs/precap.md."
     },
     "feature_split": {
       "title": "Split toning: a look's colors for shadows and highlights",

@@ -1,16 +1,14 @@
-# Pre-capture: photos from just before the full shutter press
+# Pro Cap: photos from just before the full shutter press
 
-Status: on a camera, test build 0.4.J (2026-12-24, the user's answer, see `test_logs/phase4_hardware.md`): a full press saves about six earlier photos, letting go saves nothing. JPEG with S-AF, and with MF in test build 0.4.V; the rest is emulator-only. In the release since v0.5.0. Module `feature_precap`, target `precap_osd`, test `port/scripts/test_precap_emu.mjs`. The method is from fovea (`sdk/lib/precap_em10ii.c`, MIT, see NOTICE); its author reports 7 bursts with a prototype on an E-M10 II, none of them with this build.
+Until 0.5.3 this was the button function Pre-capture. As a drive mode with the new arrows it is in v0.5.4; on the camera (user, 2026-12-27, test build 0.5.3B) the arrows and the names are right. The part that takes the photos has not changed; its status: on a camera, test build 0.4.J (2026-12-24, the user's answer, see `test_logs/phase4_hardware.md`): a full press saves about six earlier photos, letting go saves nothing. JPEG with S-AF, and with MF in test build 0.4.V; the rest is emulator-only. In the release since v0.5.0. Module `feature_precap`, target `precap_osd`, test `port/scripts/test_precap_emu.mjs`. The method is from fovea (`sdk/lib/precap_em10ii.c`, MIT, see NOTICE); its author reports 7 bursts with a prototype on an E-M10 II, none of them with this build.
 
 ## Use
 
-1. Custom Menu B, Button Function: give a button "Pre-capture".
-2. Drive: sequential H Silent (heart). Focus S-AF or MF. Long-exposure noise reduction (Noise Reduct.) Off.
-3. Press the button. Live view shows two small round arrows at the lower left, right of the places of the camera's signs for a recalled Myset, AE lock and depth of field preview: green (ready), amber (a setting does not fit) or red (it stopped itself). Up to v0.5.0 the sign was a yellow text. The menu text shows On, Off or the number of the failure, for example `(E22)`.
-4. Hold the shutter button halfway. 0.3 s after focus the camera starts taking frames and keeps the last six in memory.
-5. Press fully: those six are saved, then the burst goes on until you let go. Let go without a full press: nothing is saved.
+1. Choose the drive mode "Pro Cap", right of H Silent. Focus S-AF or MF. Long-exposure noise reduction (Noise Reduct.) Off.
+2. Hold the shutter button halfway: two green arrows show around the camera's green focus sign. 0.3 s after focus the camera starts taking frames and keeps the last six in memory.
+3. Press fully: those six are saved, then the burst goes on until you let go. Let go without a full press: nothing is saved. Once photos are taken the camera clears all signs, the arrows too, and with a button let go earlier they go at once.
 
-A full press within the first 0.3 s gives the camera's own burst. The switch is off after every start. The sign follows the settings by itself, within about 0.2 s.
+A full press within the first 0.3 s gives the camera's own burst. No arrows while the button is held: a setting does not fit, or the module stopped itself (choosing another drive mode and Pro Cap again clears that).
 
 It stays out of the way with: C-AF, flash, noise reduction On or Auto, any bracketing, interval shooting, Live Bulb, Live Composite, multiple exposure and the other special sequences, and Video mode (where "Shutter in Video" makes a full press record). After such a sequence the camera remembers its kind; one normal photo makes pre-capture ready again.
 
@@ -18,20 +16,23 @@ Glow, grain, halation and border are not added to bursts, so these photos have n
 
 ## How it works
 
-- **Start.** The first press of the button starts a task (CPU 0, priority 60, every 10 ms). Before that nothing of the module runs but the sign, and no shooting code or table differs from the original.
-- **Table words.** While it is on and silent sequential H is selected, three words of the Base sequence's table point to our wrappers: `0x60b4a720` frame done (stock `0x607e1cb0`), `0x60b4a74c` take fail (`0x607e2083`), `0x60b4aa90` take end (`0x607e646c`). They change only while no take, frame or press is under way.
+- **Drive mode** (`drive.py`). A drive mode is a row of settings (list `0x6033a038` of setting 2075, record `0x6038ff24`). Ours is H Silent's row plus setting 865 = 1 (property `0x8da1`), which has a place among the saved settings and which nothing in the firmware reads. Its number is 36: the stock tables of names and pictures know it, no drive mode of this camera has it. Another firmware on the camera sees H Silent. The 28 lists of modes that are allowed or replaced (`0x60344150`) treat it like H Silent. Its full name, "Pro Capture", is text number 0x7e01, taken by `pc_text` at the end of the camera's look-up `0x60946559`. Pictures (`icons.py`): 0x7e04 to 0x7e07, served by `feature_aspect_pano`.
+- **Start.** The live view panel starts a task (CPU 0, priority 60, every 10 ms) when it is made or gets a message and the drive mode is Pro Cap (`pc_notice`). Before that nothing of the module runs but this check, and no shooting code or table differs from the original.
+- **Table words.** While Pro Cap is chosen, three words of the Base sequence's table point to our wrappers: `0x60b4a720` frame done (stock `0x607e1cb0`), `0x60b4a74c` take fail (`0x607e2083`), `0x60b4aa90` take end (`0x607e646c`). They change only while no take, frame or press is under way.
 - **Hold.** The task gives the camera a full press through the stock key routine `0x6017f37b`, so its own burst starts. Frame done runs with bit 0x200 of the flag word `0x615e451c`, which skips only the saving. The oldest frame above six is let go with the stock routine `0x607ede90`.
 - **Save.** At a real full press the next frame done hands the held frames, oldest first, to the stock saving routine `0x607eacb5`.
 - **Cancel.** The task gives a release; the frames are let go, and `0x607e4c7c` unblocks the screen, because no photo follows.
-- **Fail-safe.** Each step checks what the stock routine did. If something is not as expected, held frames are let go, our press is released, the stock words go back, and nothing starts until the user switches off and on. The numbers are in `precap.c`, `enum precap_fail`.
+- **Fail-safe.** Each step checks what the stock routine did. If something is not as expected, held frames are let go, our press is released, the stock words go back, and nothing starts until the user chooses another drive mode and Pro Cap again. The numbers are in `precap.c`, `enum precap_fail`.
 
 Changed from fovea: no log, a number for each failure, never in Video mode, our own switch, sign and table code. Addresses: fovea's `sdk/arch/em10ii/firmware.toml`.
 
-**Sign:** 24 x 24, the size of the camera's green focus sign, at 134, 383 of 640 x 480 (0.5.B: 23, 380, on top of the Myset sign); the shape is the one of Caduceus-EM10IV. Colors of the live view palette: 0x07 green, 0x37 amber, 0x36 red. Only the camera's screen task may change it: the task compares every 0.1 s and sends the panel the event 0x7e48 (`pc_watch`), which `pc_panel_message` takes. `feature_osd` owns the panel's message word and calls ours through `panel_message_next`; without it the word is ours.
+**Sign** (`sign.py`): 40 x 40, at 589, 5 in the viewfinder (640 wide) and 669, 5 on the monitor (720 wide), around the camera's focus sign (item 0x8c, 24 x 24 at 597, 13; the camera moves it by 80 on the monitor); the arcs are those of Caduceus-EM10IV. Color of the live view palette: 0x07 green. It shows from a half-press with settings that fit until the button is let go or the module stops itself (`pc_arrows`). Only the camera's screen task may change it: the task compares every 0.03 s and sends the panel the event 0x7e48 (`pc_watch`), which `pc_panel_message` takes. `feature_osd` owns the panel's message word and calls ours through `panel_message_next`; without it the word is ours. The emulator does not show the focus sign. Its place on the monitor (middle at 690, 25) was worked out from the user's photo of 0.5.3A (2026-12-27), where the arrows were 80 too far left.
 
-**Memory:** `0x60e04000..0x60e08000` in the gap after section 4 (pictures and texts, code, state).
+**While photos are taken** the camera replaces the information panel (class `0x60c9801c`) with an empty one (`0x60cb192c`), so the arrows go with all other signs, from about 0.3 s after focus. Tried in the emulator: our item on that panel is made and gets its image, but nothing of it shows. Not used.
 
-**Shared parts:** `feature_lens_corr` owns the live view panel's two table words and calls the next module through `panel_create_next` and `panel_destroy_next`. `feature_ir_swap` holds the button lists; its table `EXTRA_FUNCS` has our value 2397 and action 88. Both are built after this module.
+**Memory:** `0x60e04000..0x60e08000` in the gap after section 4 (pictures and texts, code, state). Tables that must be there early: 1152 bytes at `0x6005fa00` (boot1), 216 bytes at `0x603d7cd0` (section 2).
+
+**Shared parts:** `feature_lens_corr` owns the live view panel's two table words and calls the next module through `panel_create_next` and `panel_destroy_next`. `feature_aspect_pano` owns the look-up of pictures. Both are built after this module. The button value 2397 of 0.5.x is no longer in any list: such a button does nothing.
 
 ## Emulator
 
@@ -80,10 +81,14 @@ Test build 0.5.B (`05c570165faf4f1452afe1ad2f219d0dbc198823c34a9659e003c0f3f8ad9
 
 Test build 0.5.0C (`c4f7445eb2080addcc21ea27d4685ab77d816f66460f5cd08cc82e5da7db93e1`, `dist/precap_sign_test_build_0.5.0C`): 0.5.B with this repair and the sign further right. On the camera (user, 2026-12-26): "Looks good", not step by step. In the emulator all suites pass; with LOOKS.BIN missing or cut short 9 screens equal stock. v0.5.1 is the same code with a shorter version text, which moves the parts in boot1 by four bytes.
 
+Test build 0.5.3A (`7e7680790db37f2ec531bb4679734d4bb0c6bdc24969a5a78ee8826a047d2fd6`, `dist/procap_test_build_0.5.3A`): v0.5.3 with the drive mode Pro Cap and the new arrows. `emulator-only`. With LOOKS.BIN missing or cut short 9 screens equal stock, apart from the new picture in the list of drive modes. On the camera (user, 2026-12-27): the arrows show at the half-press, but left of the green dot, and they go once photos are taken.
+
+Test build 0.5.3B (`7d2339d441ff1b4a3129e6b1d47cb57386d5d8ee8baabdb6c8a40b4430405029`, `dist/procap_test_build_0.5.3B`): the arrows 80 further right on the monitor, full name "Pro Capture". On the camera (user, 2026-12-27): both are right. Not reported: each step of the test. v0.5.4 is the same code with a shorter version text.
+
 - **Memory:** a glow photo uses a block that takes 8 of the camera's 12 places for raw pictures while it is developed. Pre-capture holds up to six. If it starts while such a photo is still being saved, it may find no free place; after 2 s without one it stops itself (`E5`) and frees its frames. The other way round, a photo taken while a burst is still being saved is developed without glow. Neither can be tried in the emulator. On the camera the user could not bring either about: the drive mode cannot be changed while a file is being saved.
 - **Focus meter in manual focus:** it lets go at the half-press, 0.3 s before pre-capture starts taking frames.
 - **Signs:** all fit next to each other in live view.
-- **Emulator:** all suites pass on this build. The bursts played by `test_precap_emu` also pass with Live Info on. With LOOKS.BIN missing or cut short, 9 screens equal stock. Expected values that differ from v0.4.1: lens list 13 steps down and section end `0x60e10000`; ring state `0xa005f398`; order of button functions Lens Correction, Live Info, Pre-capture, Screenshot; 10 button rows.
+- **Emulator:** all suites pass on this build. The bursts played by `test_precap_emu` also pass with Live Info on. With LOOKS.BIN missing or cut short, 9 screens equal stock. Expected values that differ from v0.4.1: lens list 13 steps down and section end `0x60e10000`; ring state `0xa005f398`; order of button functions Lens Correction, Live Info, Pre-capture (until 0.5.3), Screenshot; 10 button rows.
 
 ## Speed of live view while it holds frames
 

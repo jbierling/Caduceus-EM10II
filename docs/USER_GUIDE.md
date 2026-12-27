@@ -1,4 +1,4 @@
-# User guide (v0.5.3)
+# User guide (v0.5.4)
 
 Which parts have been checked on a real camera is listed in [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
@@ -88,24 +88,17 @@ With **Shutter records**:
 
 **Set it to Stock before you flash another version**, the original firmware too. The camera keeps the setting, and other versions have no menu row for it.
 
-## Pre-capture
+## Pro Cap
 
-Since 0.5.0. Saves up to six photos from just before you press the shutter button fully.
+A drive mode since 0.5.4. In 0.5.0 to 0.5.3 it was the button function Pre-capture. Saves up to six photos from just before you press the shutter button fully.
 
-1. Custom Menu B > Button Function: set a button to **Pre-capture**.
-2. Choose the drive mode sequential H Silent (heart), and S-AF or MF. Noise Reduct. must be Off, and the flash off.
-3. Press the button. Live view shows two small round arrows at the lower left. Their color changes by itself when you change a setting:
+1. Choose the drive mode **Pro Cap** (full name on the screen: Pro Capture), right of sequential H Silent (heart).
+2. Use S-AF or MF. Noise Reduct. must be Off, and the flash off.
+3. Hold the shutter button halfway. Two green arrows show around the green focus sign at the upper right. From 0.3 seconds after focusing, the camera keeps the last six photos in memory.
+4. Press fully: those are saved, and the burst goes on until you let go. Let go without a full press: nothing is saved. Once the camera takes photos it clears all signs from the screen, the arrows too.
 
-| Arrows | Meaning |
-| --- | --- |
-| Green | Ready |
-| Amber | A setting does not fit |
-| Red | It stopped itself. The menu text next to Pre-capture shows a number, for example (E06). Press the button twice, off and on |
-
-4. Hold the shutter button halfway. From 0.3 seconds after focusing, the camera keeps the last six photos in memory.
-5. Press fully: those are saved, and the burst goes on until you let go. Let go without a full press: nothing is saved.
-
-- It is off again at every start.
+- No arrows while you hold the button: a setting does not fit, or Pro Cap stopped itself. If the settings are right, choose another drive mode and then Pro Cap again.
+- If a button was set to Pre-capture before, it now does nothing. Give it another function.
 - The six photos cover about half a second at 11 photos per second, and more than a second at 5 (Custom Menu C, heart H fps).
 - Live view is slower while the camera keeps photos, because it is taking a burst.
 - A full press right away gives the camera's own burst.
@@ -134,6 +127,7 @@ Custom Menu B > Button Function: choose Fn1, Fn2, Fn3, the movie button, Delete 
 Press the button. **SAVING** shows, normally in the top right corner, until the file is on the card; it is not in the picture. There is no sound. The pictures are `SHOT0000.PNG`, `SHOT0001.PNG` and so on in the top folder of the card.
 
 - Use a **card reader**. After a USB cable was connected, screenshots stay off until the camera was switched off and on.
+- In playback without the information page, a screenshot of a 4:3 photo is not saved (found in the emulator). Press INFO first.
 - Delete takes screenshots in live view only; in playback it still deletes.
 - The movie button does not start movies while it is set to Screenshot.
 - No screenshots in movie mode, with HDMI, or without a card.

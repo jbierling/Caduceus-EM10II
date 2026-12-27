@@ -23,13 +23,6 @@ pc_task:                             /* the kernel leaves nothing free above the
     calls _fovea_task_sleep
     bra   1b
 
-.global pc_btn
-pc_btn:
-    add   -16,sp
-    calls _pc_toggle
-    call  pc_changed,[],8
-    ret   [],16
-
 /* --- the stock routines of the table words --- */
 .macro stock name,at
 .global \name
@@ -161,6 +154,8 @@ pc_panel_create:
     mov   a0,d2
     calls PANEL_CREATE
     mov   d0,d3
+    calls _pc_notice
+    mov   d3,d0
     exth  d0
     cmp   0,d0
     beq   9f
@@ -206,7 +201,7 @@ pc_panel_destroy:
     mov   d0,(SIGN_PANEL)
 1:  jmp   PANEL_DESTROY
 
-/* the button was pressed: the menu text, and the sign if its panel is the one on screen. Entered with "call pc_changed,[],8" */
+/* the sign, if its panel is the one on screen. Entered with "call pc_changed,[],8" */
 pc_changed:
     mov   (SIGN_PANEL),d0
     cmp   0,d0
@@ -226,6 +221,19 @@ pc_changed:
 pc_panel_message:
     cmp   0x7e48,d0
     beq   1f
+    movm  [d2,d3],(sp)               /* any other message may follow a change of the drive mode */
+    add   -20,sp
+    mov   a0,(8,sp)
+    mov   a1,(12,sp)
+    mov   d0,(16,sp)
+    mov   d1,d2
+    calls _pc_notice
+    mov   d2,d1
+    mov   (8,sp),a0
+    mov   (12,sp),a1
+    mov   (16,sp),d0
+    add   20,sp
+    movm  (sp),[d2,d3]
     jmp   STOCK_MESSAGE
 1:  add   -4,sp
     call  pc_changed,[],8
@@ -238,11 +246,10 @@ _fw_post:
     call  GUI_POST,[a2],64
     ret   [],4
 
-/* a0 = the item, 0 = only the menu text. Entered with "call pc_show,[],16" */
+/* a0 = the item, or 0. Entered with "call pc_show,[],16" */
 pc_show:
     mov   a0,(12,sp)
-    mov   LABEL_STATE,d0
-    mov   a0,d1
+    mov   a0,d0
     calls _pc_sign
     mov   (12,sp),a0
     cmp   0,a0
@@ -254,3 +261,15 @@ pc_show:
     clr   d0
     call  SET_HANDLE,[d2,d3,a2,a3],24
 9:  ret   [],16
+
+/* the end of the camera's look-up of a text: d2 = its number, a0 = the table of texts, d2 of the caller on the stack */
+.global pc_text
+pc_text:
+    exthu d2
+    cmp   NAME_ID,d2
+    beq   1f
+    asl2  d2
+    mov   (d2,a0),a0
+    ret   [d2],8
+1:  mov   NAME_TEXT,a0
+    ret   [d2],8

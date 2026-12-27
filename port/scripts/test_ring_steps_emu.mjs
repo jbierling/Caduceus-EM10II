@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), TMP = path.join(ROOT, 'tmp/ring_steps');
 const STEPS = { third: [0x605ad4ed, 3], half: [0x605ad511, 2], full: [0x605ad531, 1] };
-const STATE = 0xa005f398, MODE_GET = 0x6029946a;      // the feature's 20 bytes; the camera's shooting-mode reader
+const MODE_GET = 0x6029946a;      // the camera's shooting-mode reader
 const MODES = { P: [3, 1], A: [4, 2], S: [5, 3], M: [6, 4] };                 // setting 26, and what the reader says
 const h = (x) => '0x' + (x >>> 0).toString(16);
 fs.mkdirSync(TMP, { recursive: true });
@@ -19,6 +19,8 @@ if (!edits) {
   const r = spawnSync('python3', ['port/scripts/build_em10ii.py', '--module', 'precap_osd', '--emit-edits', edits, '--verify-determinism'], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr || r.stdout);
 }
+/* the feature's 20 bytes; their place moves with the parts before them */
+const STATE = 0x40000000 + parseInt(JSON.parse(fs.readFileSync(edits)).edits.find((e) => /^Panapring uncached state/.test(e.why)).addr);
 const { openSession } = await import(path.join(ROOT, 'refs_om_emu/emu/host/session.mjs'));
 
 /* every edge between two steps, for both ways to round, and values in between */

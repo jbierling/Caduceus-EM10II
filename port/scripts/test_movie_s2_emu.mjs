@@ -21,7 +21,7 @@ const TO_LAST_ROW = 7;                                          // the two arrow
 const MESSAGE = '0x6068f13a', KEY = { 0: '-', 0x02000100: 'S1', 0x02000101: 'S2', 0x0200000b: 'REC', 0x0200120a: 'REC' };
 /* the routine that carries out a button's function (d0), and the lookup's end; function 9 = lock the focus */
 const DO_FUNC = '0x6091a70f', EVENT = '0x609282fa', AFL = 9;
-const LIVE_VIEW = '00530000', SCREENS = [0x61200000, 0x61280000];  // state of the shooting screens; its object's place changes with the emulator
+const LIVE_VIEW = '00530000', SCREENS = [0x61100000, 0x61280000];  // state of the shooting screens; its object's place changes with the emulator
 const DIAL = { P: 8, Video: 4 };                                // the emulator does not finish a change to A, S or M, stock firmware or not
 
 async function open(name, patch) {

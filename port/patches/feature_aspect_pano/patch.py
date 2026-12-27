@@ -462,6 +462,8 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         assert len(jmp_b) == 5
         patch(site, jmp_b + b"\xcb" * (36 - 5), f"SCP Grid aspect switch {site:#x} -> 7 states", expect=lv_sw_stock)
 
+    # feature_precap, when it is in the build, has the next numbers (0x7E04..0x7E07: its drive mode)
+    precap_ptrs = helpers["symbols"].get("precap_pictures")
     bmp_stub_at = alloc.allocate("aspect_bmp_stub", 64, align=4)
     bmp_src = (
         "    .text\n"
@@ -471,19 +473,28 @@ def build(cfg: dict, main_dec: bytes, helpers: dict) -> dict:
         "    cmp   0x7E00,d0\n"
         "    bcs   .Lstock\n"
         "    cmp   0x7E04,d0\n"
-        "    bcc   .Lstock\n"
+        f"    bcc   {'.Lprecap' if precap_ptrs else '.Lstock'}\n"
         "    add   -0x7E00,d0\n"
         "    asl2  d0\n"
         "    mov   PTRS_AT,a0\n"
         "    add   d0,a0\n"
         "    retf  [],0\n"
-        ".Lstock:\n"
+        + ("" if not precap_ptrs else
+           ".Lprecap:\n"
+           "    cmp   0x7E08,d0\n"
+           "    bcc   .Lstock\n"
+           "    add   -0x7E04,d0\n"
+           "    asl2  d0\n"
+           "    mov   PRECAP_PTRS,a0\n"
+           "    add   d0,a0\n"
+           "    retf  [],0\n")
+        + ".Lstock:\n"
         "    jmp   AF_SYMBOL\n"
     )
     bmp_secs, _ = helpers["assemble_multi_asm"](
         bmp_src,
         regions={".text": (bmp_stub_at, bmp_stub_at + 64)},
-        syms={"PTRS_AT": ptrs_at, "AF_SYMBOL": af_syms["af_symbol"]},
+        syms={"PTRS_AT": ptrs_at, "PRECAP_PTRS": int(str(precap_ptrs or 0), 0), "AF_SYMBOL": af_syms["af_symbol"]},
         audit=True,
     )
     edits.append({

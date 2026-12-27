@@ -1,8 +1,8 @@
 /* feature_precap - pre-capture: photos from just before the full shutter press (E120 v1.4). Design: port/docs/precap.md.
  *
  * From fovea's sdk/lib/precap_em10ii.c (https://github.com/leanderkuehnel0/fovea, MIT, see LICENSE.fovea). Changed here: no log,
- * a number for each failure, never in Video mode, the table words replaced by code of our own, and the switch, a button function
- * that starts the task.
+ * a number for each failure, never in Video mode, the table words replaced by code of our own, and the switch, a
+ * drive mode of its own.
  *
  * Key control (a task on CPU 0): a half press held PRECAP_READY_MS past AF ready (TAKE state RdyTrig2Wait) injects the shutter
  * full press, so the stock silent H burst starts; a half release injects the release. The task follows TAKE through its history.
@@ -22,9 +22,9 @@
 
 #include "fovea_port.h"
 
-enum { PC_NONE, PC_READY, PC_NOT_READY, PC_ERROR };	/* the sign's images, in the order of sign.py */
+enum { PC_NONE, PC_ARROWS };	/* the sign's images, in the order of sign.py */
 #define PC_EVENT 0x7E48u		/* to the live view panel; next to feature_osd's 0x7E47 */
-#define PC_LOOK_MS 100u			/* how often the task compares the sign with the settings */
+#define PC_LOOK_MS 30u			/* how often the task compares the sign with the settings */
 #define PC_AGAIN_MS 2000u		/* without an answer the message is sent again */
 
 #define PRECAP_N 6u			/* frames held; one PRIM/THUM block must stay free */
@@ -112,6 +112,7 @@ enum { PC_NONE, PC_READY, PC_NOT_READY, PC_ERROR };	/* the sign's images, in the
 #define PRECAP_PROP_SEQ 0x8391u
 #define PRECAP_PROP_H 0x85B1u
 #define PRECAP_PROP_SILENT 0xF101u
+#define PRECAP_PROP_PROCAP 0x8DA1u	/* 1: the drive mode is Pro Cap (drive.py) */
 #define PRECAP_PROP_NR 0xF121u
 #define PRECAP_PROP_TV 0xA02Au		/* s16: -0x8000 live bulb/time, -0x7FFF live composite */
 #define PRECAP_TV_BULB 0x8000u
@@ -133,7 +134,7 @@ enum precap_why {
 	PRECAP_P_SEQ, PRECAP_P_MGR, PRECAP_P_IDLE, PRECAP_P_FLAGS, PRECAP_P_REC, PRECAP_P_SIDE,
 };
 
-/* Why pre-capture switched itself off; the menu text shows the number, "(E19)" */
+/* Why it stopped itself; last_fail keeps the number for the tests */
 enum precap_fail {
 	PRECAP_F_NONE,
 	PRECAP_F_FLAGS,		/* 1 flag word changed */
@@ -221,13 +222,11 @@ struct precap_state {
 	volatile uint32_t kept, gone, committed;
 	volatile uint32_t holds;	/* frames held since the start */
 	/* any task -> task */
-	volatile bool want;
-	volatile uint32_t offs;		/* fovea_precap_enable(false) calls */
+	volatile bool want;		/* the drive mode Pro Cap is chosen */
 	/* task */
 	int task;
 	bool installed;
 	volatile bool failed;
-	uint32_t offs_seen;
 	uint32_t ms, us, t_last;	/* own ms clock */
 	uint32_t hrd;			/* take history read index */
 	struct precap_keys k;
@@ -235,12 +234,13 @@ struct precap_state {
 	struct precap_ctl c;
 	bool check;			/* the end check of the last pre-capture burst runs */
 	uint32_t check_t;
-	volatile uint32_t last_fail;	/* shown in the menu text */
+	volatile uint32_t last_fail;
 	uint32_t current[PRECAP_SLOTS];	/* our entry while it is in the table word, else 0 */
 	/* the sign: which image it has (GUI task), and the task's message about it */
 	volatile uint32_t shown;
 	volatile bool posted;
 	uint32_t look_t, post_t;
+	bool arrows;
 };
 
 extern struct precap_state precap;	/* zero-filled RAM next to the code, 0x100 bytes */
@@ -259,8 +259,8 @@ unsigned int precap_frame_done(void *seq);
 void precap_take_fail(void *seq);
 void precap_take_end(void *seq);
 void precap_main(void);
-void pc_toggle(void);
-uint32_t pc_sign(char *text, uint32_t item);
+void pc_notice(void);
+uint32_t pc_sign(uint32_t item);
 
 /* the compiler clears structures with it */
 void *memset(void *to, int value, unsigned int n);
@@ -293,6 +293,7 @@ static const struct {
 	{ PRECAP_PROP_SEQ, 0, 1 },	/* sequential */
 	{ PRECAP_PROP_H, 0, 2 },	/* H */
 	{ PRECAP_PROP_SILENT, 0, 1 },	/* silent */
+	{ PRECAP_PROP_PROCAP, 0, 1 },	/* the drive mode Pro Cap */
 	{ 0x83A1, 0, 0 },		/* flash off (else drive L) */
 	{ PRECAP_PROP_NR, 0, 0 },	/* long-exposure NR off: on or Auto triple PRIM per handle */
 	{ 0xC021, 1, 2 },		/* no C-AF or C-AF+TR */
@@ -305,7 +306,7 @@ static const struct {
 };
 
 #define PRECAP_GATE_PROPS (sizeof(precap_gate_props) / sizeof(precap_gate_props[0]))
-#define PRECAP_SELECTED 3u		/* the first three: silent sequential H selected */
+#define PRECAP_SELECTED 4u		/* the first four: the drive mode Pro Cap is chosen */
 
 /* --- reads --- */
 
@@ -1394,26 +1395,25 @@ static void precap_install(void)
 		precap_failsafe(PRECAP_F_INSTALL);
 }
 
-/* Slots in while the option is on and silent sequential H is selected, out otherwise or after a
-   fail-safe, both only while nothing is in flight. Cycling the option clears a fail-safe once the
-   slots are out. */
+/* Slots in while the drive mode is Pro Cap, out otherwise or after a fail-safe, both only while nothing is in flight. Choosing another
+   drive mode clears a fail-safe once the slots are out. */
 static void precap_slots_poll(void)
 {
 	struct precap_state *st = &precap;
 	bool selected = !precap_gate_n(PRECAP_SELECTED);
 
-	if (st->offs != st->offs_seen && !st->installed && st->c.st == PRECAP_C_IDLE) {
-		st->offs_seen = st->offs;
+	st->want = selected;
+	if (!selected && st->failed && !st->installed && st->c.st == PRECAP_C_IDLE) {
 		st->failed = false;
 		st->fail = PRECAP_F_NONE;
 	}
 	if (!precap_quiet())
 		return;
-	if (st->installed && (!st->want || !selected || st->failed)) {
+	if (st->installed && (!selected || st->failed)) {
 		precap_restore();
 		return;
 	}
-	if (!st->installed && st->want && selected && !st->failed)
+	if (!st->installed && selected && !st->failed)
 		precap_install();
 }
 
@@ -1431,17 +1431,24 @@ static uint32_t precap_clock(void)
 	return st->ms;
 }
 
+/* The arrows are there from a half-press with settings that fit until the button is let go. */
+static void pc_arrows(void)
+{
+	struct precap_state *st = &precap;
+
+	if (st->failed || !st->want || (!precap_half_down() && !precap_real_full()))
+		st->arrows = false;
+	else if (!st->arrows && precap_ready() && !precap_gate())
+		st->arrows = true;
+}
+
 /* Which image the sign should have. */
 static uint32_t pc_image(void)
 {
-	if (!precap.want)
-		return PC_NONE;
-	if (precap.failed)
-		return PC_ERROR;
-	return precap_gate() ? PC_NOT_READY : PC_READY;
+	return precap.arrows ? PC_ARROWS : PC_NONE;
 }
 
-/* Not in fovea: the sign follows the settings. Only the GUI task may change it, so it gets a message, which glue.s takes. */
+/* Not in fovea: the sign follows the button. Only the GUI task may change it, so it gets a message, which glue.s takes. */
 static void pc_watch(uint32_t t)
 {
 	struct precap_state *st = &precap;
@@ -1477,6 +1484,7 @@ static void precap_poll(void)
 	precap_fail_poll();
 	precap_ctl(t);
 	precap_slots_poll();
+	pc_arrows();
 	pc_watch(t);
 }
 
@@ -1491,64 +1499,33 @@ void precap_main(void)
 	}
 }
 
-/* --- the button function and the sign: GUI task --- */
+/* --- the start and the sign: GUI task --- */
 
-/* The task starts with the first press: until then the camera runs nothing of this. 0 = it runs */
-static int precap_start(void)
+/* The live view panel is made or gets a message. The task starts when the drive mode is Pro Cap for the first time: until then the
+   camera runs nothing of this. */
+void pc_notice(void)
 {
 	void *stack;
 
-	if (precap.task > 0)
-		return 0;
-	stack = fw_malloc(PRECAP_STACK);
-	if (!stack)
-		return -1;
-	precap.task = fw_precap_task(stack, PRECAP_STACK, PRECAP_PRIO);
-	if (precap.task > 0)
-		return 0;
-	fw_free(stack);
-	return -1;
-}
-
-/* The button: on and off. Off also clears a failure. */
-void pc_toggle(void)
-{
-	if (FOVEA_CORE_ID() != 0)
+	if (precap.task > 0 || precap.last_fail || FOVEA_CORE_ID() != 0 || precap_gate_n(PRECAP_SELECTED))
 		return;
-	if (precap.want) {
-		precap.offs++;
-		precap.want = false;
-	} else if (precap_start()) {
-		precap.last_fail = PRECAP_F_TASK;
-	} else {
-		precap.last_fail = PRECAP_F_NONE;
-		precap.want = true;
+	stack = fw_malloc(PRECAP_STACK);
+	if (stack) {
+		precap.task = fw_precap_task(stack, PRECAP_STACK, PRECAP_PRIO);
+		if (precap.task > 0)
+			return;
+		fw_free(stack);
 	}
+	precap.last_fail = PRECAP_F_TASK;
 }
 
-/* The image for the sign, if there is one now (item), and the text in the menu. */
-uint32_t pc_sign(char *text, uint32_t item)
+/* The image for the sign, if there is one now (item). */
+uint32_t pc_sign(uint32_t item)
 {
-	uint32_t e = precap.last_fail, sign = pc_image();
+	uint32_t sign = pc_image();
 
 	precap.posted = false;
 	if (item)
 		precap.shown = sign;
-	*text++ = '(';
-	if (sign == PC_ERROR || (!precap.want && e == PRECAP_F_TASK)) {
-		*text++ = 'E';
-		*text++ = '0' + e / 10u;
-		*text++ = '0' + e % 10u;
-	} else {
-		*text++ = 'O';
-		if (precap.want) {
-			*text++ = 'n';
-		} else {
-			*text++ = 'f';
-			*text++ = 'f';
-		}
-	}
-	*text++ = ')';
-	*text = 0;
 	return sign;
 }
